@@ -64,8 +64,9 @@ dependency (for example, put it in an opt-in Maven profile).
   the event happened on a thread where no test class was known. Typical causes: context work on a non-test thread
   (async close, shutdown hook, a custom executor), or a test engine that doesn't report a class or method source.
 - **Testcontainers.** If `org.testcontainers` is on the classpath, it lists the Docker containers labelled with the
-  current Testcontainers session every 250 ms. If Docker isn't reachable, this shows up as warnings, never as test
-  failures.
+  current Testcontainers session every 250 ms, but only after the tests themselves have made Testcontainers connect to
+  Docker: it never connects to Docker or starts the Ryuk container on its own. If Docker isn't reachable, this shows up
+  as INFO logs, never as test failures.
 
 ## What it adds to every test context
 
@@ -122,8 +123,8 @@ metrics:  [ { t, active, heapUsed, heapCommitted, gc, processCpu, systemCpu,
 - `threadId` is a 0-based index of the worker thread, not a JVM thread id. `testClassName` is the class running on that
   thread when the event happened, which may differ from the class that created the context.
 - Metrics are sampled every 250 ms. `active` = live contexts, heap values in MB, CPU in percent (0-100), `gc` = a GC
-  happened around this sample. `containersCount` is `null` without Testcontainers or when the Docker env is not
-  available.
+  happened around this sample. `containersCount` is `null` without Testcontainers, before the tests have made
+  Testcontainers connect to Docker, or when the Docker env is not available.
 
 Useful questions the JSON answers: how many contexts were created (`meta.contexts`) and why (compare the creators in
 `testClassNames[0]`); total startup cost (sum of `creating` + `refreshed` durations); which contexts stayed cached the
