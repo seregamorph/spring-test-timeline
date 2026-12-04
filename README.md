@@ -8,7 +8,7 @@ Add Maven
 <dependency>
     <groupId>com.github.seregamorph</groupId>
     <artifactId>spring-test-timeline</artifactId>
-    <version>0.2</version>
+    <version>0.3</version>
     <scope>test</scope>
 </dependency>
 ```
