@@ -1,3 +1,6 @@
+[![Maven Central Version](https://img.shields.io/maven-central/v/com.github.seregamorph/spring-test-timeline?style=flat-square)](https://central.sonatype.com/artifact/com.github.seregamorph/spring-test-timeline/overview)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+
 # spring-test-timeline
 Spring Test and Context Timeline ⏱️
 
@@ -15,7 +18,7 @@ Add Maven
 
 or Gradle dependency to your project:
 ```kotlin
-testRuntimeOnly("com.github.seregamorph:spring-test-timeline:0.2")
+testRuntimeOnly("com.github.seregamorph:spring-test-timeline:0.3")
 ```
 
 and then run integration tests of the project.
