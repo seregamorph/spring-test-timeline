@@ -95,6 +95,8 @@ after the first Docker `RuntimeException` (INFO log, no further Testcontainers c
 the `__SPRING_TEST_TIMELINE_JSON__` placeholder inside `<script id="timelineData">` with the JSON, escaping `</`. The
 template is a standalone D3 (loaded from a CDN) page that reads the JSON shape of `TimelineReportData` (`meta`,
 `contexts[].events[]`, `testClasses[]`, `metrics[]`). The "Test classes" panel has one lane per worker thread, with
-nested classes one row lower; it is hidden for reports without `testClasses`. If you rename or add fields in
+nested classes one row lower; it is hidden for reports without `testClasses`. The context lanes also show hatched
+"before"/"after" zones (computed in the template, `engineGaps()`): the parts of the spans of the classes that used the
+context which fall outside its lifetime, bounded by the neighbouring contexts of the same class. If you rename or add fields in
 `TimelineReportData`, update the template's JS too.
 Event `type` values are the lowercase `ContextEventType` names plus `keep_alive`.

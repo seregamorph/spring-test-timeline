@@ -26,6 +26,10 @@
                nested classes a lighter step of the same hue (dark ink) */
             --cls-a: #4f6880; --cls-b: #6b8299;
             --cls-nested-a: #a9b9ca; --cls-nested-b: #c3cfdb; --cls-nested-ink: #2b3a49;
+            /* test engine activity around a context (its test class runs, the context doesn't
+               exist yet / anymore): hatched in the test class slate, so it reads as "class time",
+               not as a lifecycle phase */
+            --engine-hatch: #8a9bb0; --engine-bg: #f1f4f7;
         }
         * { box-sizing: border-box; }
         html, body { margin: 0; background: #f5f6f8; color: var(--ink);
@@ -70,6 +74,10 @@
         .seg text.dark { fill: var(--ph-keepalive-ink); }
         .seg text.nested { fill: var(--cls-nested-ink); }
         .seg rect.unfinished { stroke: #1f2933; stroke-dasharray: 3 2; }
+        .engine rect { stroke: var(--engine-hatch); stroke-width: 1; stroke-dasharray: 2 2; }
+        /* halo keeps the label legible over the hatching */
+        .engine text { font-size: 10px; fill: var(--cls-nested-ink); pointer-events: none;
+            paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
         .crosshair { stroke: var(--crosshair); stroke-width: 1; stroke-dasharray: 3 2; pointer-events: none; opacity: 0; }
         .zoom-overlay { fill: none; pointer-events: all; cursor: crosshair; }
         .nav-area { fill: #cfd6df; }
@@ -192,6 +200,9 @@
     let contexts=[], segs=[], metrics=[], N_LANES=0, T0=0, T1=1, META={};
     // test class spans (absent in reports of older versions) and their worker lanes
     let classSpans=[], classLanes=[];
+    // hatched stretches on the context lanes where a test class using the context runs, but the
+    // context doesn't exist yet ("before") or anymore ("after") — see engineGaps()
+    let engineSegs=[];
     const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     const simpleName=fqn=>{const s=String(fqn||"");const i=s.lastIndexOf(".");return i<0?s:s.slice(i+1);};
 
@@ -373,11 +384,18 @@
         const grid=g.append("g").attr("class","grid");
         const xAxisG=g.append("g").attr("class","axis").attr("transform",`translate(0,${innerH})`);
         const labels=g.append("g");
+        const hatches=g.append("g").attr("clip-path","url(#clipG)");
         const bars=g.append("g").attr("clip-path","url(#clipG)");
         const frame=g.append("rect").attr("class","ctx-frame");
         const defs=svg.append("defs");
         defs.append("clipPath").attr("id","clipG")
             .append("rect").attr("width",innerW).attr("height",innerH);
+        // user-space pattern: the hatching stays put under zoom, only the rect bounds move
+        const pat=defs.append("pattern").attr("id","engineHatch").attr("patternUnits","userSpaceOnUse")
+            .attr("width",6).attr("height",6).attr("patternTransform","rotate(45)");
+        pat.append("rect").attr("width",6).attr("height",6).attr("fill",css("--engine-bg"));
+        pat.append("line").attr("x1",0).attr("y1",0).attr("x2",0).attr("y2",6)
+            .attr("stroke",css("--engine-hatch")).attr("stroke-width",2);
 
         // static lane backgrounds + labels: "#<contextId> <SimpleTestClassName> +<reusing classes>"
         contexts.forEach((c,i)=>{
@@ -447,6 +465,26 @@
                 .text(d=>{const w=pxw(d);
                     if(w<=46)return "";
                     return w>150?`${d.label} · ${fmtDur(d.dur)}`:d.label;});
+
+            const hsel=hatches.selectAll("g.engine").data(
+                engineSegs.filter(d=>d.end>=xz.domain()[0]&&d.start<=xz.domain()[1]), d=>d.uid);
+            hsel.exit().remove();
+            const hent=hsel.enter().append("g").attr("class","engine");
+            hent.append("rect");
+            hent.append("text");
+            const hmerged=hent.merge(hsel);
+            hmerged.select("rect")
+                .attr("x",px0).attr("y",d=>d.lane*(LANE_H+GAP)+2)
+                .attr("width",pxw).attr("height",LANE_H-4)
+                .attr("fill","url(#engineHatch)");
+            hmerged.select("text")
+                // "before" ends at the context's first bar, so its label is right-aligned to it
+                .attr("text-anchor",d=>d.side==="before"?"end":"start")
+                .attr("x",d=>d.side==="before"?px0(d)+pxw(d)-5:px0(d)+5)
+                .attr("y",d=>d.lane*(LANE_H+GAP)+LANE_H/2+3.5)
+                .text(d=>{const w=pxw(d);
+                    if(w<=80)return "";
+                    return w>190?`${d.label} · ${fmtDur(d.dur)}`:d.label;});
             drawFrame();
         }
 
@@ -456,8 +494,10 @@
                 moveCrosshair(xz.invert(px));
                 // hit-test the phase rectangle under the cursor (the overlay sits above the bars)
                 const lane=Math.floor(py/(LANE_H+GAP)), tm=xz.invert(px);
-                const hit=(lane>=0&&lane<N_LANES)?segs.find(d=>d.lane===lane&&d.start<=tm&&d.end>tm):null;
-                const key=hit?hit.lane:null;
+                const inLane=lane>=0&&lane<N_LANES;
+                const hit=inLane?segs.find(d=>d.lane===lane&&d.start<=tm&&d.end>tm):null;
+                const eng=!hit&&inLane?engineSegs.find(d=>d.lane===lane&&d.start<=tm&&d.end>tm):null;
+                const key=hit?hit.lane:eng?eng.lane:null;
                 if(key!==frameKey){ frameKey=key; drawFrame(); }
                 if(hit){
                     // the event's own testClassName is the class that was running when the
@@ -474,6 +514,17 @@
                             ? `<br><span class="row">triggered by: <b>${esc(simpleName(hit.testClass))}</b></span>`:"")+
                         `<br><span class="row">worker-${hit.thread+1} · json type "<b>${esc(hit.type)}</b>"</span>`+
                         usedByHtml(contexts[hit.lane]),ev);
+                }
+                else if(eng){
+                    showTip(
+                        `<b>context #${esc(eng.ctxId)} · test class ${eng.side==="before"?"running before the context":"running after the context"}</b>`+
+                        eng.classes.map(n=>`<br><span class="row">${esc(n)}</span>`).join("")+
+                        `<br><span class="row">start: <b>${fmtTime(eng.start)}</b></span>`+
+                        `<br><span class="row">duration: <b>${fmtDur(eng.dur)}</b></span>`+
+                        `<br><span class="row">${eng.side==="before"
+                            ?"the test engine started the class, the context was not requested yet: class-level setup outside Spring (extensions, @BeforeAll/@BeforeClass, e.g. Testcontainers)"
+                            :"the context was closed, the test engine still runs the class (e.g. @AfterAll/@AfterClass, extensions)"}</span>`+
+                        `<br><span class="row">worker-${eng.threads.map(t=>t+1).join(", worker-")}</span>`,ev);
                 }
                 else hideTip();
             })
@@ -683,6 +734,11 @@
             const border = k==="keepalive" ? `;border:1px solid ${css("--ph-keepalive-edge")}` : "";
             legend.append("span").html(`<i style="background:${PHASE_FILL[k]}${border}"></i>${PHASE_TITLE[k]}`);
         });
+        if(engineSegs.length){
+            const h=css("--engine-hatch"), bg=css("--engine-bg");
+            legend.append("span").attr("title","a test class that uses the context runs, but the context doesn't exist yet / anymore")
+                .html(`<i style="background:repeating-linear-gradient(45deg,${h} 0 1.5px,${bg} 1.5px 4px);border:1px dashed ${h}"></i>Test class outside the context`);
+        }
         legend.append("span").style("opacity",.85)
             .html(`<span title="each bar spans [previous event → this event]">each bar ends at the Spring event that closes it</span>`);
     }
@@ -769,6 +825,50 @@
         panBy(ev.deltaX);
     },{capture:true,passive:false});
 
+    /* the test engine runs a class before its context is created (class-level setup outside
+       Spring) and possibly after it's closed (@DirtiesContext, teardown callbacks). For every
+       class that used a context, the parts of its span outside the context lifetime become
+       "before"/"after" zones of the context lane. Other contexts of the same class bound them,
+       so with @DirtiesContext per method the stretch between two contexts isn't claimed by all
+       contexts of the class. Overlapping zones (parallel classes) are merged per side. */
+    function engineGaps(){
+        const spansByName=d3.group(classSpans,d=>d.name);
+        const out=[];
+        contexts.forEach(c=>{
+            if(!c.events.length) return;
+            const parts={before:[],after:[]};
+            c.testClasses.forEach(name=>{
+                const spans=spansByName.get(name);
+                if(!spans) return;
+                const others=contexts.filter(o=>o!==c&&o.events.length&&o.testClasses.includes(name));
+                const prevEnd=d3.max(others.filter(o=>o.end<=c.start),o=>o.end) ?? -Infinity;
+                const nextStart=d3.min(others.filter(o=>o.start>=c.end),o=>o.start) ?? Infinity;
+                spans.forEach(s=>{
+                    const b0=Math.max(s.start,prevEnd), b1=Math.min(s.end,c.start);
+                    if(b1>b0) parts.before.push({start:b0,end:b1,name,thread:s.thread});
+                    const a0=Math.max(s.start,c.end), a1=Math.min(s.end,nextStart);
+                    if(a1>a0) parts.after.push({start:a0,end:a1,name,thread:s.thread});
+                });
+            });
+            Object.entries(parts).forEach(([side,list])=>{
+                list.sort((a,b)=>a.start-b.start);
+                const merged=[];
+                list.forEach(p=>{
+                    const last=merged[merged.length-1];
+                    if(last&&p.start<=last.end){
+                        last.end=Math.max(last.end,p.end);
+                        if(!last.classes.includes(p.name)) last.classes.push(p.name);
+                        if(!last.threads.includes(p.thread)) last.threads.push(p.thread);
+                    } else merged.push({start:p.start,end:p.end,classes:[p.name],threads:[p.thread]});
+                });
+                merged.forEach((m,i)=>out.push(Object.assign(m,{uid:`e${c.id}${side}${i}`,
+                    lane:c.lane, ctxId:c.id, side, dur:m.end-m.start,
+                    label:side==="before"?"class before context":"class after context"})));
+            });
+        });
+        return out;
+    }
+
     /* ====================== load data & render ====================== */
     function ingest(data){
         initPalette();
@@ -817,6 +917,7 @@
             });
             return {thread,rows};
         });
+        engineSegs=engineGaps();
 
         N_LANES=Math.max(1,contexts.length);
         T0=0;
