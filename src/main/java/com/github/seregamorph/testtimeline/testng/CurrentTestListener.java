@@ -33,6 +33,7 @@ public class CurrentTestListener extends CurrentTestContextSupport implements IC
         if (RuntimeBehavior.isDryRun()) {
             return;
         }
+        testClassExecutionStarted(testClass.getRealClass());
         CurrentTestContextSupport.pushCurrentTestClass(testClass.getRealClass());
     }
 
@@ -42,6 +43,7 @@ public class CurrentTestListener extends CurrentTestContextSupport implements IC
             return;
         }
         CurrentTestContextSupport.popCurrentTestClass(testClass.getRealClass());
+        testClassExecutionFinished(testClass.getRealClass());
     }
 
     @Override

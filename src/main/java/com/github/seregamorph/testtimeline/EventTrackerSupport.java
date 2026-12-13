@@ -109,6 +109,23 @@ public abstract class EventTrackerSupport {
         return null;
     }
 
+    // no warning when not initialized: unlike the context events, these come for every test class, and the missing
+    // initialization is already reported by the context events
+
+    static void testClassStarted(Class<?> testClass) {
+        TimelineHelper helper = timelineHelper;
+        if (helper != null) {
+            helper.testClassStarted(testClass);
+        }
+    }
+
+    static void testClassFinished(Class<?> testClass) {
+        TimelineHelper helper = timelineHelper;
+        if (helper != null) {
+            helper.testClassFinished(testClass);
+        }
+    }
+
     static void contextInitializing(String contextId) {
         if (timelineHelper == null) {
             logger.warn("timelineHelper not initialized");

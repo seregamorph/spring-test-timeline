@@ -9,7 +9,7 @@ https://github.com/seregamorph/spring-test-timeline
 ## What it does
 
 On the test classpath it records the lifecycle of every Spring test `ApplicationContext` (creating, refreshed, closed,
-destroying), which test classes used each context, and JVM metrics. When the test JVM finishes it writes
+destroying), which test classes used each context, the execution span of every test class, and JVM metrics. When the test JVM finishes it writes
 `spring-test-timeline.html`: a standalone interactive report (D3 is loaded from a CDN, so it needs internet access to
 render). The raw data is inlined in it as JSON, inside `<script id="timelineData" type="application/json">`. Extract it
 from there for analysis (`</` is escaped as `<\/`, which is still valid JSON).
@@ -109,6 +109,7 @@ contexts: [ {
   testClassNames: [ ... ],  // fully qualified; the first created the context, the others reused it from the cache
   events: [ { type, threadId, testClassName, start, end, duration } ]
 } ]
+testClasses: [ { testClassName, threadId, start, end, duration, unfinished } ]  // every test class, in start order
 metrics:  [ { t, active, heapUsed, heapCommitted, gc, processCpu, systemCpu,
               totalThreads, daemonThreads, containersCount } ]
 ```
@@ -120,6 +121,11 @@ metrics:  [ { t, active, heapUsed, heapCommitted, gc, processCpu, systemCpu,
   torn down. `paused`/`restarted` occur with Spring 7 context pausing.
 - `keep_alive` is synthetic: a context that was refreshed but never destroyed before the report was written (still
   cached at JVM exit). Its span runs until the end of the run.
+- `testClasses` spans run from the class-level start callback (before `@BeforeAll`/`@BeforeClass` and class-level
+  extensions such as Testcontainers' `@Container` startup) to the class-level finish callback (after
+  `@AfterAll`/`@AfterClass`). They include classes without Spring. `@Nested` classes have their own spans inside the
+  outer class's span. `unfinished` = still running when the report was written (then `end` is the report time).
+  Absent in reports of versions before 0.4.
 - `threadId` is a 0-based index of the worker thread, not a JVM thread id. `testClassName` is the class running on that
   thread when the event happened, which may differ from the class that created the context.
 - Metrics are sampled every 250 ms. `active` = live contexts, heap values in MB, CPU in percent (0-100), `gc` = a GC
@@ -128,4 +134,6 @@ metrics:  [ { t, active, heapUsed, heapCommitted, gc, processCpu, systemCpu,
 
 Useful questions the JSON answers: how many contexts were created (`meta.contexts`) and why (compare the creators in
 `testClassNames[0]`); total startup cost (sum of `creating` + `refreshed` durations); which contexts stayed cached the
-longest (`keep_alive`, long `closed`); how many test classes shared each context (`testClassNames.length`).
+longest (`keep_alive`, long `closed`); how many test classes shared each context (`testClassNames.length`); class-level setup outside Spring (the time from
+a `testClasses` span's `start` to the `creating` start of the context that class created, e.g. a container started in
+`@BeforeAll` or by `@Testcontainers`); the slowest test classes overall (`testClasses[].duration`).

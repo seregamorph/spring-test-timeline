@@ -6,6 +6,7 @@ import org.springframework.lang.NonNull;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,6 +37,34 @@ class TimelineHelper {
      * contextId -> ContextData
      */
     private final Map<String, ContextState> contextStates = new LinkedHashMap<>();
+
+    /**
+     * All test class spans in the order of start, guarded by itself
+     */
+    private final List<TestClassSpan> testClassSpans = new ArrayList<>();
+    /**
+     * test class name -> currently open span, guarded by {@link #testClassSpans}
+     */
+    private final Map<String, TestClassSpan> openTestClassSpans = new HashMap<>();
+
+    static class TestClassSpan {
+
+        private final String testClassName;
+        private final int threadId;
+        private final long startNanos;
+        private long endNanos;
+        /**
+         * Number of not yet finished start callbacks. When TestNG runs via the JUnit Platform {@code testng-engine},
+         * both the JUnit Platform and the TestNG listeners report the same class, so they share one span.
+         */
+        private int openCount = 1;
+
+        TestClassSpan(String testClassName, int threadId, long startNanos) {
+            this.testClassName = testClassName;
+            this.threadId = threadId;
+            this.startNanos = startNanos;
+        }
+    }
 
     static class ContextState {
 
@@ -86,6 +115,43 @@ class TimelineHelper {
     /**
      * Called early when {@link org.springframework.test.context.ContextCustomizer}s are executed
      */
+    /**
+     * Called by the class-level start callback of the test framework, before the class-level setup
+     */
+    void testClassStarted(Class<?> testClass) {
+        long nowNanos = System.nanoTime();
+        String testClassName = testClass.getName();
+        synchronized (testClassSpans) {
+            TestClassSpan span = openTestClassSpans.get(testClassName);
+            if (span != null) {
+                span.openCount++;
+                return;
+            }
+            span = new TestClassSpan(testClassName, currentWorkerThreadId.get(), nowNanos);
+            openTestClassSpans.put(testClassName, span);
+            testClassSpans.add(span);
+        }
+    }
+
+    /**
+     * Called by the class-level finish callback of the test framework, after the class-level teardown
+     */
+    void testClassFinished(Class<?> testClass) {
+        long nowNanos = System.nanoTime();
+        String testClassName = testClass.getName();
+        synchronized (testClassSpans) {
+            TestClassSpan span = openTestClassSpans.get(testClassName);
+            if (span == null) {
+                return;
+            }
+            // the last finish callback wins, so the span covers both listeners of a doubly reported class
+            span.endNanos = nowNanos;
+            if (--span.openCount == 0) {
+                openTestClassSpans.remove(testClassName);
+            }
+        }
+    }
+
     void contextInitializing(String contextId) {
         metricsCollector.incActiveContexts();
         Class<?> currentTestClass = getCurrentTestClass();
@@ -181,7 +247,19 @@ class TimelineHelper {
                     new ArrayList<>(contextState.testClassNames), contextEvents);
                 contexts.add(contextData);
             });
-            return new TimelineReportData(meta, contexts, metrics);
+            return new TimelineReportData(meta, contexts, generateTestClasses(now), metrics);
+        }
+    }
+
+    private List<TimelineReportData.TestClassData> generateTestClasses(long now) {
+        synchronized (testClassSpans) {
+            List<TimelineReportData.TestClassData> testClasses = new ArrayList<>(testClassSpans.size());
+            for (TestClassSpan span : testClassSpans) {
+                boolean unfinished = span.openCount > 0;
+                testClasses.add(new TimelineReportData.TestClassData(span.testClassName, span.threadId,
+                    fromStartSec(span.startNanos), fromStartSec(unfinished ? now : span.endNanos), unfinished));
+            }
+            return testClasses;
         }
     }
 }

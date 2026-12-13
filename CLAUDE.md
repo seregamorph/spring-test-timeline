@@ -50,6 +50,12 @@ Three cooperating pieces, all static/thread-local state shared within one test J
      fire before `@BeforeAll`/`@BeforeClass` so the class is known while the context bootstraps. Method-level callbacks
      are a fallback for parallel execution where the class callbacks ran on another thread.
    - It is a stack so that nested classes and nested engines work.
+   - The same class-level callbacks (never the method-level fallback) also record the execution span of every test
+     class, Spring or not (`testClassExecutionStarted`/`Finished` → `TimelineHelper.testClassStarted`/`Finished`).
+     JUnit only counts `ClassSource` containers, so `@Nested` classes get their own spans. Spans are keyed by class
+     name with an open counter, so the JUnit and TestNG listeners firing for the same class under `testng-engine`
+     share one span. These spans show class-level setup outside Spring (e.g. Testcontainers `@Container` startup in
+     `beforeAll`) that would otherwise look like empty space between contexts.
 
 3. **Spring context hooks**: `SpringContextEventTrackerListenerCustomizerFactory` is registered in `spring.factories` as
    a `ContextCustomizerFactory`. For each new context it:
@@ -72,8 +78,10 @@ Three cooperating pieces, all static/thread-local state shared within one test J
 
 `TimelineHelper` collects per-context events (with a worker-thread index and test class) and turns them into
 `TimelineReportData`. Each event's span runs from the previous event to this one, and a synthetic `keep_alive` segment
-is appended for contexts that were refreshed but never destroyed. `MetricsCollector` samples heap, CPU, threads, GC,
-active-context count and (optionally) the Testcontainers container count every 250 ms on a background thread.
+is appended for contexts that were refreshed but never destroyed. Test class spans go to `testClasses[]` (a span
+still open when the report is written ends at the report time with `unfinished = true`). `MetricsCollector` samples
+heap, CPU, threads, GC, active-context count and (optionally) the Testcontainers container count every 250 ms on a
+background thread.
 Metric sampling must never fail the test run: scrape failures are logged and skipped. Testcontainers counting must
 never initialize Testcontainers itself (that connects to Docker and starts Ryuk in every test JVM with Testcontainers on
 the classpath): it reads the package-private `DockerClientFactory.client` field reflectively and reports
@@ -86,5 +94,7 @@ after the first Docker `RuntimeException` (INFO log, no further Testcontainers c
 `TimelineHtmlReport` loads `src/main/resources/com/github/seregamorph/testtimeline/timeline-report.html` and replaces
 the `__SPRING_TEST_TIMELINE_JSON__` placeholder inside `<script id="timelineData">` with the JSON, escaping `</`. The
 template is a standalone D3 (loaded from a CDN) page that reads the JSON shape of `TimelineReportData` (`meta`,
-`contexts[].events[]`, `metrics[]`). If you rename or add fields in `TimelineReportData`, update the template's JS too.
+`contexts[].events[]`, `testClasses[]`, `metrics[]`). The "Test classes" panel has one lane per worker thread, with
+nested classes one row lower; it is hidden for reports without `testClasses`. If you rename or add fields in
+`TimelineReportData`, update the template's JS too.
 Event `type` values are the lowercase `ContextEventType` names plus `keep_alive`.

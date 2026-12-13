@@ -22,6 +22,10 @@
             --ph-keepalive:      #ccd7e3;
             --ph-keepalive-edge: #93a3b5;
             --ph-keepalive-ink:  #46525f;
+            /* test class spans: neutral slate, alternating so adjacent classes stay apart,
+               nested classes a lighter step of the same hue (dark ink) */
+            --cls-a: #4f6880; --cls-b: #6b8299;
+            --cls-nested-a: #a9b9ca; --cls-nested-b: #c3cfdb; --cls-nested-ink: #2b3a49;
         }
         * { box-sizing: border-box; }
         html, body { margin: 0; background: #f5f6f8; color: var(--ink);
@@ -64,6 +68,8 @@
             pointer-events: none; opacity: 0; }
         .seg text { font-size: 10px; fill: #fff; pointer-events: none; }
         .seg text.dark { fill: var(--ph-keepalive-ink); }
+        .seg text.nested { fill: var(--cls-nested-ink); }
+        .seg rect.unfinished { stroke: #1f2933; stroke-dasharray: 3 2; }
         .crosshair { stroke: var(--crosshair); stroke-width: 1; stroke-dasharray: 3 2; pointer-events: none; opacity: 0; }
         .zoom-overlay { fill: none; pointer-events: all; cursor: crosshair; }
         .nav-area { fill: #cfd6df; }
@@ -121,6 +127,10 @@
         <div class="panel-title">Execution — Spring contexts</div>
         <div id="legend" class="legend"></div>
         <div id="gantt"></div>
+    </div>
+    <div class="panel" id="panel-classes">
+        <div class="panel-title">Test classes<span class="note">class start → finish, including @BeforeAll/@BeforeClass, class-level extensions and @AfterAll/@AfterClass · nested classes in the rows below</span></div>
+        <div id="classes"></div>
     </div>
     <div class="panel"><div class="panel-title">Navigator — drag to scroll, resize handles to zoom</div><div id="nav"></div></div>
     <div class="panel" id="panel-contexts"><div class="panel-title">Live Spring contexts</div><div id="ctxcount"></div></div>
@@ -180,6 +190,8 @@
     const isIdle = d => d.key === "keepalive";
 
     let contexts=[], segs=[], metrics=[], N_LANES=0, T0=0, T1=1, META={};
+    // test class spans (absent in reports of older versions) and their worker lanes
+    let classSpans=[], classLanes=[];
     const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     const simpleName=fqn=>{const s=String(fqn||"");const i=s.lastIndexOf(".");return i<0?s:s.slice(i+1);};
 
@@ -470,6 +482,91 @@
         return {draw,crosshair,innerW};
     }
 
+    /* ====================== test class swimlanes ======================
+       one lane per worker thread; a nested class (Outer$Inner, or a class started by another
+       engine inside a test) runs within its outer class, so it goes one row further down */
+    function buildClasses(){
+        const W=width(), ROW_H=18, GAP=3, innerW=W-M.left-M.right;
+        let y0=0;
+        classLanes.forEach(l=>{l.y=y0; l.h=l.rows*ROW_H; y0+=l.h+GAP;});
+        const innerH=Math.max(ROW_H,y0-GAP), H=innerH+M.top+M.bottom;
+        const svg=d3.select("#classes").html("").append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("height",H);
+        const g=svg.append("g").attr("transform",`translate(${M.left},${M.top})`);
+        const grid=g.append("g").attr("class","grid");
+        const xAxisG=g.append("g").attr("class","axis").attr("transform",`translate(0,${innerH})`);
+        svg.append("defs").append("clipPath").attr("id","clipC")
+            .append("rect").attr("width",innerW).attr("height",innerH);
+        classLanes.forEach((l,i)=>{
+            g.insert("rect",":first-child").attr("class","lane"+(i%2?" alt":"")).attr("x",0)
+                .attr("y",l.y).attr("width",innerW).attr("height",l.h);
+            g.append("text").attr("class","lane-label").attr("x",-8).attr("y",l.y+ROW_H/2+4)
+                .attr("text-anchor","end").text(`worker-${l.thread+1}`);
+        });
+        const bars=g.append("g").attr("clip-path","url(#clipC)");
+        const laneOf=new Map(classLanes.map(l=>[l.thread,l]));
+        const rowY=d=>laneOf.get(d.thread).y+d.depth*ROW_H;
+        const fill=d=>css(d.depth?(d.alt?"--cls-nested-b":"--cls-nested-a"):(d.alt?"--cls-b":"--cls-a"));
+
+        const crosshair=g.append("line").attr("class","crosshair").attr("y1",0).attr("y2",innerH);
+        g.append("rect").attr("class","zoom-overlay").attr("width",innerW).attr("height",innerH);
+
+        function draw(){
+            xAxisG.call(d3.axisBottom(xz).ticks(10).tickFormat(fmtAxisZoomed()));
+            grid.call(d3.axisBottom(xz).ticks(10).tickSize(innerH).tickFormat(""))
+                .selectAll("text").remove();
+            const sel=bars.selectAll("g.seg").data(
+                classSpans.filter(d=>d.end>=xz.domain()[0]&&d.start<=xz.domain()[1]), d=>d.uid);
+            sel.exit().remove();
+            const ent=sel.enter().append("g").attr("class","seg");
+            ent.append("rect");
+            ent.append("text");
+            const merged=ent.merge(sel);
+            const px0=d=>Math.max(0,xz(d.start));
+            const pxw=d=>{const w=Math.min(innerW,xz(d.end))-px0(d);return Math.max(1,w>4?w-1:w);};
+            merged.select("rect")
+                .attr("class",d=>d.unfinished?"unfinished":null)
+                .attr("x",px0).attr("y",d=>rowY(d)+1)
+                .attr("width",pxw).attr("height",ROW_H-2)
+                .attr("fill",fill);
+            merged.select("text")
+                .attr("class",d=>d.depth?"nested":null)
+                .attr("x",d=>px0(d)+4).attr("y",d=>rowY(d)+ROW_H/2+3.5)
+                .each(function(d){const w=pxw(d)-8;
+                    if(w<30){this.textContent="";return;}
+                    fitLabel(this,d.label,w-(w>160?60:0),w>160?` · ${fmtDur(d.dur)}`:"");
+                    if(this.getComputedTextLength()>w) this.textContent="";});
+        }
+
+        // contexts the class created or reused, and how long after the class start each
+        // creation began: a long delay is class-level setup outside Spring (e.g. containers)
+        function contextsHtml(d){
+            const used=contexts.filter(c=>c.testClasses.includes(d.name));
+            if(!used.length) return `<br><span class="row">no Spring context</span>`;
+            return used.map(c=>c.testClass===d.name
+                ? `<br><span class="row">context #${esc(c.id)}: created <b>+${fmtDur(Math.max(0,c.start-d.start))}</b> after class start, ready <b>+${fmtDur(Math.max(0,c.readyAt-d.start))}</b></span>`
+                : `<br><span class="row">context #${esc(c.id)}: reused from cache</span>`).join("");
+        }
+
+        svg.select(".zoom-overlay")
+            .on("pointermove.cross",ev=>{
+                const [px,py]=d3.pointer(ev), tm=xz.invert(px);
+                moveCrosshair(tm);
+                const lane=classLanes.find(l=>py>=l.y&&py<l.y+l.h);
+                const depth=lane?Math.floor((py-lane.y)/ROW_H):-1;
+                const hit=lane?classSpans.find(d=>d.thread===lane.thread&&d.depth===depth&&d.start<=tm&&d.end>tm):null;
+                if(!hit){hideTip();return;}
+                showTip(`<b>${esc(simpleName(hit.name))}</b>`+
+                    `<br><span class="row">${esc(hit.name)}</span>`+
+                    `<br><span class="row">start: <b>${fmtTime(hit.start)}</b></span>`+
+                    `<br><span class="row">duration: <b>${fmtDur(hit.dur)}</b>${hit.unfinished?" (unfinished at the end of the run)":""}</span>`+
+                    contextsHtml(hit)+
+                    `<br><span class="row">worker-${hit.thread+1}</span>`,ev);
+            })
+            .on("pointerleave.cross",()=>{moveCrosshair(null);hideTip();});
+        applyZoomBehavior(svg,innerW,innerH);
+        return {draw,crosshair,innerW};
+    }
+
     /* ====================== metric chart ====================== */
     function buildMetric(id,opts){
         const W=width(), H=opts.height, innerW=W-M.left-M.right, innerH=H-M.top-M.bottom;
@@ -616,6 +713,8 @@
     function buildAll(){
         charts.length=0; current=d3.zoomIdentity; xz=x; navMove=null; navDraw=null;
         charts.push(buildGantt());
+        d3.select("#panel-classes").classed("hidden",!classSpans.length);
+        if(classSpans.length) charts.push(buildClasses());
 
         const ctxSeries=[{key:"active",label:"live contexts",color:"#2f8f6b",fill:"#46b289",fillOpacity:0.4}];
         charts.push(buildMetric("ctxcount",{height:64,step:true,fmtY:Math.round,
@@ -696,6 +795,28 @@
                 end: evs.length?evs[evs.length-1].end:0};
         });
         segs=contexts.flatMap(c=>c.events);
+        // the moment the context became usable: the end of its refreshed phase
+        contexts.forEach(c=>{const r=c.events.find(e=>e.type==="refreshed"); c.readyAt=r?r.end:c.end;});
+
+        classSpans=(data.testClasses||[]).map((t,i)=>({uid:"c"+i, name:t.testClassName||"",
+            label:simpleName(t.testClassName).split("$").pop(),
+            thread:t.threadId|0, start:+t.start, end:+t.end,
+            dur:t.duration!=null?+t.duration:(+t.end-+t.start), unfinished:!!t.unfinished}));
+        // nesting depth per worker: a span starting before the enclosing one ends is nested in it
+        const byThread=d3.group(classSpans,d=>d.thread);
+        classLanes=[...byThread.keys()].sort((a,b)=>a-b).map(thread=>{
+            const spans=byThread.get(thread).slice().sort((a,b)=>a.start-b.start||b.end-a.end);
+            const open=[], nAtDepth=[];
+            let rows=1;
+            spans.forEach(d=>{
+                while(open.length&&open[open.length-1].end<=d.start) open.pop();
+                d.depth=open.length; open.push(d);
+                // alternate the shade between neighbours on the same row
+                d.alt=(nAtDepth[d.depth]=(nAtDepth[d.depth]||0)+1)%2===0;
+                rows=Math.max(rows,d.depth+1);
+            });
+            return {thread,rows};
+        });
 
         N_LANES=Math.max(1,contexts.length);
         T0=0;
@@ -706,10 +827,12 @@
         const closed=contexts.filter(c=>c.events.some(e=>e.type==="destroying")).length;
         const nClasses=new Set(contexts.flatMap(c=>c.testClasses).filter(Boolean)).size;
         const threads=META.threads??1;
+        const nRun=new Set(classSpans.map(d=>d.name)).size;
         d3.select("#headline").text(
             `${contexts.length} Spring context${contexts.length===1?"":"s"} across ${nClasses} test class${nClasses===1?"":"es"} in ${fmtTime(T1)}`);
         d3.select("#subline").text(
-            `${threads} worker thread${threads===1?"":"s"} · ${kept} kept alive at exit · ${closed} closed`);
+            `${threads} worker thread${threads===1?"":"s"} · ${kept} kept alive at exit · ${closed} closed`
+            +(nRun?` · ${nRun} test class${nRun===1?"":"es"} run`:""));
 
         buildLegend();
         buildTable();

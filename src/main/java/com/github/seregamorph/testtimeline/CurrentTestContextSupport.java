@@ -30,6 +30,22 @@ public abstract class CurrentTestContextSupport {
     }
 
     /**
+     * Internal API: the class-level execution of the test class has started (before the class-level setup like
+     * {@code @BeforeAll}/{@code @BeforeClass}). Unlike {@link #pushCurrentTestClass(Class)}, it is only called by
+     * the class-level callbacks, never by the method-level fallback.
+     */
+    protected static void testClassExecutionStarted(Class<?> testClass) {
+        EventTrackerSupport.testClassStarted(testClass);
+    }
+
+    /**
+     * Internal API: the class-level execution of the test class has finished (after the class-level teardown).
+     */
+    protected static void testClassExecutionFinished(Class<?> testClass) {
+        EventTrackerSupport.testClassFinished(testClass);
+    }
+
+    /**
      * Internal API: mark the test class as started on the current thread.
      */
     protected static void pushCurrentTestClass(Class<?> testClass) {
