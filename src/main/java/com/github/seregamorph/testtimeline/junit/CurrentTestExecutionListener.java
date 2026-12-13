@@ -34,6 +34,10 @@ public class CurrentTestExecutionListener extends CurrentTestContextSupport impl
 
     @Override
     public void executionStarted(TestIdentifier testIdentifier) {
+        Class<?> classLevelClass = getClassLevelTestClass(testIdentifier);
+        if (classLevelClass != null) {
+            testClassExecutionStarted(classLevelClass);
+        }
         Class<?> testClass = getTestClass(testIdentifier);
         if (testClass == null || testClass.equals(getCurrentTestClass())) {
             // not a class-related identifier or the class is already current (e.g. the method of the current class)
@@ -49,6 +53,14 @@ public class CurrentTestExecutionListener extends CurrentTestContextSupport impl
 
     @Override
     public void executionFinished(TestIdentifier testIdentifier, TestExecutionResult testExecutionResult) {
+        popIfPushed(testIdentifier);
+        Class<?> classLevelClass = getClassLevelTestClass(testIdentifier);
+        if (classLevelClass != null) {
+            testClassExecutionFinished(classLevelClass);
+        }
+    }
+
+    private static void popIfPushed(TestIdentifier testIdentifier) {
         Set<String> pushed = pushedIdentifiers.get();
         if (pushed == null || !pushed.remove(testIdentifier.getUniqueId())) {
             return;
@@ -60,6 +72,19 @@ public class CurrentTestExecutionListener extends CurrentTestContextSupport impl
         if (testClass != null) {
             popCurrentTestClass(testClass);
         }
+    }
+
+    /**
+     * The test class if the identifier is the class-level container (including {@code @Nested} classes), null for
+     * test methods and other identifiers.
+     */
+    @Nullable
+    private static Class<?> getClassLevelTestClass(TestIdentifier testIdentifier) {
+        TestSource testSource = testIdentifier.getSource().orElse(null);
+        if (testSource instanceof ClassSource && testIdentifier.isContainer()) {
+            return ((ClassSource) testSource).getJavaClass();
+        }
+        return null;
     }
 
     @Nullable

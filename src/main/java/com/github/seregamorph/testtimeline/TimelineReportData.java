@@ -11,11 +11,14 @@ public final class TimelineReportData {
 
     private final Meta meta;
     private final List<ContextData> contexts;
+    private final List<TestClassData> testClasses;
     private final List<Metric> metrics;
 
-    public TimelineReportData(Meta meta, List<ContextData> contexts, List<Metric> metrics) {
+    public TimelineReportData(Meta meta, List<ContextData> contexts, List<TestClassData> testClasses,
+                              List<Metric> metrics) {
         this.meta = meta;
         this.contexts = contexts;
+        this.testClasses = testClasses;
         this.metrics = metrics;
     }
 
@@ -25,6 +28,13 @@ public final class TimelineReportData {
 
     public List<ContextData> getContexts() {
         return contexts;
+    }
+
+    /**
+     * Execution spans of the test classes in the order of start, including the ones that don't use Spring
+     */
+    public List<TestClassData> getTestClasses() {
+        return testClasses;
     }
 
     public List<Metric> getMetrics() {
@@ -125,6 +135,58 @@ public final class TimelineReportData {
 
         public BigDecimal getDuration() {
             return duration;
+        }
+    }
+
+    /**
+     * Execution span of a test class: from the class-level start callback (before {@code @BeforeAll}/
+     * {@code @BeforeClass} and class-level extensions) to the class-level finish callback (after {@code @AfterAll}/
+     * {@code @AfterClass}). Nested classes have their own spans within the span of the outer class.
+     */
+    public static final class TestClassData {
+
+        private final String testClassName;
+        private final int threadId;
+        private final BigDecimal start;
+        private final BigDecimal end;
+        private final BigDecimal duration;
+        /**
+         * true if the class was still running when the report was generated
+         */
+        private final boolean unfinished;
+
+        public TestClassData(String testClassName, int threadId, BigDecimal start, BigDecimal end,
+                             boolean unfinished) {
+            this.testClassName = testClassName;
+            this.threadId = threadId;
+            this.start = start;
+            this.end = end;
+            this.duration = end.subtract(start);
+            this.unfinished = unfinished;
+        }
+
+        public String getTestClassName() {
+            return testClassName;
+        }
+
+        public int getThreadId() {
+            return threadId;
+        }
+
+        public BigDecimal getStart() {
+            return start;
+        }
+
+        public BigDecimal getEnd() {
+            return end;
+        }
+
+        public BigDecimal getDuration() {
+            return duration;
+        }
+
+        public boolean isUnfinished() {
+            return unfinished;
         }
     }
 
