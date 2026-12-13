@@ -22,6 +22,14 @@
             --ph-keepalive:      #ccd7e3;
             --ph-keepalive-edge: #93a3b5;
             --ph-keepalive-ink:  #46525f;
+            /* test class spans: neutral slate, alternating so adjacent classes stay apart,
+               nested classes a lighter step of the same hue (dark ink) */
+            --cls-a: #4f6880; --cls-b: #6b8299;
+            --cls-nested-a: #a9b9ca; --cls-nested-b: #c3cfdb; --cls-nested-ink: #2b3a49;
+            /* test engine activity around a context (its test class runs, the context doesn't
+               exist yet / anymore): hatched in the test class slate, so it reads as "class time",
+               not as a lifecycle phase */
+            --engine-hatch: #8a9bb0; --engine-bg: #f1f4f7;
         }
         * { box-sizing: border-box; }
         html, body { margin: 0; background: #f5f6f8; color: var(--ink);
@@ -34,6 +42,7 @@
         .toolbar button { border: 1px solid var(--border); background: #fff; color: var(--ink);
             padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; }
         .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+        .toolbar button:disabled { opacity: .45; cursor: default; border-color: var(--border); color: var(--ink); }
         .toolbar .hint { color: var(--muted); font-size: 12px; }
         .panel { background: #fff; border: 1px solid var(--border); border-radius: 8px;
             box-shadow: 0 1px 2px rgba(16,24,40,.04); margin-bottom: 6px; overflow: hidden; }
@@ -64,6 +73,12 @@
             pointer-events: none; opacity: 0; }
         .seg text { font-size: 10px; fill: #fff; pointer-events: none; }
         .seg text.dark { fill: var(--ph-keepalive-ink); }
+        .seg text.nested { fill: var(--cls-nested-ink); }
+        .seg rect.unfinished { stroke: #1f2933; stroke-dasharray: 3 2; }
+        .engine rect { stroke: var(--engine-hatch); stroke-width: 1; stroke-dasharray: 2 2; }
+        /* halo keeps the label legible over the hatching */
+        .engine text { font-size: 10px; fill: var(--cls-nested-ink); pointer-events: none;
+            paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
         .crosshair { stroke: var(--crosshair); stroke-width: 1; stroke-dasharray: 3 2; pointer-events: none; opacity: 0; }
         .zoom-overlay { fill: none; pointer-events: all; cursor: crosshair; }
         .nav-area { fill: #cfd6df; }
@@ -114,6 +129,7 @@
     </header>
     <div class="toolbar">
         <button id="resetZoom">Reset zoom</button>
+        <button id="zoomOut" title="Zoom out to 2× the run width (scroll/pinch stop at the whole run)">Zoom out 2×</button>
         <span class="hint">Scroll / pinch / double-click to zoom · drag or two-finger swipe to pan · all charts stay aligned</span>
     </div>
 
@@ -121,6 +137,10 @@
         <div class="panel-title">Execution — Spring contexts</div>
         <div id="legend" class="legend"></div>
         <div id="gantt"></div>
+    </div>
+    <div class="panel" id="panel-classes">
+        <div class="panel-title">Test classes<span class="note">class start → finish, including @BeforeAll/@BeforeClass, class-level extensions and @AfterAll/@AfterClass · nested classes in the rows below</span></div>
+        <div id="classes"></div>
     </div>
     <div class="panel"><div class="panel-title">Navigator — drag to scroll, resize handles to zoom</div><div id="nav"></div></div>
     <div class="panel" id="panel-contexts"><div class="panel-title">Live Spring contexts</div><div id="ctxcount"></div></div>
@@ -141,13 +161,11 @@
 <div class="tip" id="tip"></div>
 
 <!-- Timeline data. TimelineHtmlReport substitutes the placeholder token below with the
-     contents of spring-test-timeline.json, producing a self-contained single-file report.
-     If this file is opened as the raw template (token not substituted) the loader falls
-     back to fetching spring-test-timeline.json next to this page. -->
+     report JSON, producing a self-contained single-file report. -->
 <script id="timelineData" type="application/json">{
   "meta" : {
     "threads" : 1,
-    "duration" : 17.816616,
+    "duration" : 18.042957,
     "contexts" : 11
   },
   "contexts" : [
@@ -161,33 +179,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.vet.VetControllerTests",
-          "start" : 1.029678,
-          "end" : 1.711555,
-          "duration" : 0.681877
+          "start" : 0.600545,
+          "end" : 1.279192,
+          "duration" : 0.678647
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.vet.VetControllerTests",
-          "start" : 1.711555,
-          "end" : 1.890346,
-          "duration" : 0.178791
+          "start" : 1.279192,
+          "end" : 1.494028,
+          "duration" : 0.214836
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.OwnerControllerTests",
-          "start" : 1.890346,
-          "end" : 2.278706,
-          "duration" : 0.388360
+          "start" : 1.494028,
+          "end" : 1.879511,
+          "duration" : 0.385483
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.vet.VetControllerTests",
-          "start" : 2.278706,
-          "end" : 17.816616,
-          "duration" : 15.537910
+          "start" : 1.879511,
+          "end" : 18.042957,
+          "duration" : 16.163446
         }
       ]
     },
@@ -201,33 +219,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.OwnerControllerTests",
-          "start" : 2.290510,
-          "end" : 2.406323,
-          "duration" : 0.115813
+          "start" : 1.890521,
+          "end" : 2.017528,
+          "duration" : 0.127007
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.OwnerControllerTests",
-          "start" : 2.406323,
-          "end" : 2.442293,
-          "duration" : 0.035970
+          "start" : 2.017528,
+          "end" : 2.059887,
+          "duration" : 0.042359
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests",
-          "start" : 2.442293,
-          "end" : 2.666263,
-          "duration" : 0.223970
+          "start" : 2.059887,
+          "end" : 2.269103,
+          "duration" : 0.209216
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.OwnerControllerTests",
-          "start" : 2.666263,
-          "end" : 17.816616,
-          "duration" : 15.150353
+          "start" : 2.269103,
+          "end" : 18.042957,
+          "duration" : 15.773854
         }
       ]
     },
@@ -243,33 +261,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests",
-          "start" : 2.678554,
-          "end" : 2.773330,
-          "duration" : 0.094776
+          "start" : 2.276202,
+          "end" : 2.352467,
+          "duration" : 0.076265
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests",
-          "start" : 2.773330,
-          "end" : 2.799639,
-          "duration" : 0.026309
+          "start" : 2.352467,
+          "end" : 2.382738,
+          "duration" : 0.030271
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.VisitControllerTests",
-          "start" : 2.799639,
-          "end" : 2.943892,
-          "duration" : 0.144253
+          "start" : 2.382738,
+          "end" : 2.521543,
+          "duration" : 0.138805
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests",
-          "start" : 2.943892,
-          "end" : 17.816616,
-          "duration" : 14.872724
+          "start" : 2.521543,
+          "end" : 18.042957,
+          "duration" : 15.521414
         }
       ]
     },
@@ -283,33 +301,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.VisitControllerTests",
-          "start" : 2.951456,
-          "end" : 2.988875,
-          "duration" : 0.037419
+          "start" : 2.528037,
+          "end" : 2.565904,
+          "duration" : 0.037867
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.VisitControllerTests",
-          "start" : 2.988875,
-          "end" : 3.013922,
-          "duration" : 0.025047
+          "start" : 2.565904,
+          "end" : 2.592162,
+          "duration" : 0.026258
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PostgresIntegrationTests",
-          "start" : 3.013922,
-          "end" : 3.065929,
-          "duration" : 0.052007
+          "start" : 2.592162,
+          "end" : 3.388842,
+          "duration" : 0.796680
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.owner.VisitControllerTests",
-          "start" : 3.065929,
-          "end" : 17.816616,
-          "duration" : 14.750687
+          "start" : 3.388842,
+          "end" : 18.042957,
+          "duration" : 14.654115
         }
       ]
     },
@@ -323,33 +341,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PostgresIntegrationTests",
-          "start" : 3.076249,
-          "end" : 5.659820,
-          "duration" : 2.583571
+          "start" : 3.398629,
+          "end" : 6.030249,
+          "duration" : 2.631620
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PostgresIntegrationTests",
-          "start" : 5.659820,
-          "end" : 6.108483,
-          "duration" : 0.448663
+          "start" : 6.030249,
+          "end" : 6.524831,
+          "duration" : 0.494582
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
-          "start" : 6.108483,
-          "end" : 6.348286,
-          "duration" : 0.239803
+          "start" : 6.524831,
+          "end" : 6.798864,
+          "duration" : 0.274033
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PostgresIntegrationTests",
-          "start" : 6.348286,
-          "end" : 17.816616,
-          "duration" : 11.468330
+          "start" : 6.798864,
+          "end" : 18.042957,
+          "duration" : 11.244093
         }
       ]
     },
@@ -363,33 +381,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
-          "start" : 6.354926,
-          "end" : 6.700438,
-          "duration" : 0.345512
+          "start" : 6.806816,
+          "end" : 7.210846,
+          "duration" : 0.404030
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
-          "start" : 6.700438,
-          "end" : 6.772113,
-          "duration" : 0.071675
+          "start" : 7.210846,
+          "end" : 7.301802,
+          "duration" : 0.090956
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.MySqlIntegrationTests",
-          "start" : 6.772113,
-          "end" : 12.088796,
-          "duration" : 5.316683
+          "start" : 7.301802,
+          "end" : 12.148334,
+          "duration" : 4.846532
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
-          "start" : 12.088796,
-          "end" : 17.816616,
-          "duration" : 5.727820
+          "start" : 12.148334,
+          "end" : 18.042957,
+          "duration" : 5.894623
         }
       ]
     },
@@ -403,33 +421,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.MySqlIntegrationTests",
-          "start" : 12.097500,
-          "end" : 12.414460,
-          "duration" : 0.316960
+          "start" : 12.154873,
+          "end" : 12.444746,
+          "duration" : 0.289873
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.MySqlIntegrationTests",
-          "start" : 12.414460,
-          "end" : 16.955182,
-          "duration" : 4.540722
+          "start" : 12.444746,
+          "end" : 16.993504,
+          "duration" : 4.548758
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
-          "start" : 16.955182,
-          "end" : 17.191133,
-          "duration" : 0.235951
+          "start" : 16.993504,
+          "end" : 17.209709,
+          "duration" : 0.216205
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.MySqlIntegrationTests",
-          "start" : 17.191133,
-          "end" : 17.816616,
-          "duration" : 0.625483
+          "start" : 17.209709,
+          "end" : 18.042957,
+          "duration" : 0.833248
         }
       ]
     },
@@ -443,33 +461,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
-          "start" : 17.197258,
-          "end" : 17.270473,
-          "duration" : 0.073215
+          "start" : 17.215740,
+          "end" : 17.291459,
+          "duration" : 0.075719
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
-          "start" : 17.270473,
-          "end" : 17.305714,
-          "duration" : 0.035241
+          "start" : 17.291459,
+          "end" : 17.326475,
+          "duration" : 0.035016
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.WelcomeControllerTests",
-          "start" : 17.305714,
-          "end" : 17.353177,
-          "duration" : 0.047463
+          "start" : 17.326475,
+          "end" : 17.383012,
+          "duration" : 0.056537
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
-          "start" : 17.353177,
-          "end" : 17.816616,
-          "duration" : 0.463439
+          "start" : 17.383012,
+          "end" : 18.042957,
+          "duration" : 0.659945
         }
       ]
     },
@@ -483,33 +501,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.WelcomeControllerTests",
-          "start" : 17.357891,
-          "end" : 17.375097,
-          "duration" : 0.017206
+          "start" : 17.389431,
+          "end" : 17.413570,
+          "duration" : 0.024139
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.WelcomeControllerTests",
-          "start" : 17.375097,
-          "end" : 17.387852,
-          "duration" : 0.012755
+          "start" : 17.413570,
+          "end" : 17.432199,
+          "duration" : 0.018629
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.service.ClinicServiceTests",
-          "start" : 17.387852,
-          "end" : 17.414292,
-          "duration" : 0.026440
+          "start" : 17.432199,
+          "end" : 17.476683,
+          "duration" : 0.044484
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.system.WelcomeControllerTests",
-          "start" : 17.414292,
-          "end" : 17.816616,
-          "duration" : 0.402324
+          "start" : 17.476683,
+          "end" : 18.042957,
+          "duration" : 0.566274
         }
       ]
     },
@@ -523,33 +541,33 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.service.ClinicServiceTests",
-          "start" : 17.419380,
-          "end" : 17.488856,
-          "duration" : 0.069476
+          "start" : 17.483136,
+          "end" : 17.568617,
+          "duration" : 0.085481
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.service.ClinicServiceTests",
-          "start" : 17.488856,
-          "end" : 17.501579,
-          "duration" : 0.012723
+          "start" : 17.568617,
+          "end" : 17.584712,
+          "duration" : 0.016095
         },
         {
           "type" : "paused",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicIntegrationTests",
-          "start" : 17.501579,
-          "end" : 17.583232,
-          "duration" : 0.081653
+          "start" : 17.584712,
+          "end" : 17.695996,
+          "duration" : 0.111284
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.service.ClinicServiceTests",
-          "start" : 17.583232,
-          "end" : 17.816616,
-          "duration" : 0.233384
+          "start" : 17.695996,
+          "end" : 18.042957,
+          "duration" : 0.346961
         }
       ]
     },
@@ -563,844 +581,1050 @@
           "type" : "creating",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicIntegrationTests",
-          "start" : 17.588873,
-          "end" : 17.705147,
-          "duration" : 0.116274
+          "start" : 17.701966,
+          "end" : 17.850337,
+          "duration" : 0.148371
         },
         {
           "type" : "refreshed",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicIntegrationTests",
-          "start" : 17.705147,
-          "end" : 17.759502,
-          "duration" : 0.054355
+          "start" : 17.850337,
+          "end" : 17.932717,
+          "duration" : 0.082380
         },
         {
           "type" : "keep_alive",
           "threadId" : 0,
           "testClassName" : "org.springframework.samples.petclinic.PetClinicIntegrationTests",
-          "start" : 17.759502,
-          "end" : 17.816616,
-          "duration" : 0.057114
+          "start" : 17.932717,
+          "end" : 18.042957,
+          "duration" : 0.110240
         }
       ]
     }
   ],
+  "testClasses" : [
+    {
+      "testClassName" : "org.springframework.samples.petclinic.vet.VetControllerTests",
+      "threadId" : 0,
+      "start" : 0.225755,
+      "end" : 1.831382,
+      "duration" : 1.605627,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.vet.VetTests",
+      "threadId" : 0,
+      "start" : 1.831519,
+      "end" : 1.861422,
+      "duration" : 0.029903,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.OwnerControllerTests",
+      "threadId" : 0,
+      "start" : 1.862707,
+      "end" : 2.246926,
+      "duration" : 0.384219,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.OwnerTests",
+      "threadId" : 0,
+      "start" : 2.247014,
+      "end" : 2.250058,
+      "duration" : 0.003044,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.PetValidatorTests",
+      "threadId" : 0,
+      "start" : 2.251460,
+      "end" : 2.263271,
+      "duration" : 0.011811,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.PetValidatorTests$ValidateHasErrors",
+      "threadId" : 0,
+      "start" : 2.259791,
+      "end" : 2.263025,
+      "duration" : 0.003234,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests",
+      "threadId" : 0,
+      "start" : 2.263723,
+      "end" : 2.518440,
+      "duration" : 0.254717,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests$ProcessUpdateFormHasErrors",
+      "threadId" : 0,
+      "start" : 2.416884,
+      "end" : 2.464663,
+      "duration" : 0.047779,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.PetControllerTests$ProcessCreationFormHasErrors",
+      "threadId" : 0,
+      "start" : 2.464775,
+      "end" : 2.517619,
+      "duration" : 0.052844,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.VisitControllerTests",
+      "threadId" : 0,
+      "start" : 2.518626,
+      "end" : 2.633628,
+      "duration" : 0.115002,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.owner.PetTypeFormatterTests",
+      "threadId" : 0,
+      "start" : 2.634545,
+      "end" : 2.639466,
+      "duration" : 0.004921,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.PostgresIntegrationTests",
+      "threadId" : 0,
+      "start" : 2.640346,
+      "end" : 6.795665,
+      "duration" : 4.155319,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
+      "threadId" : 0,
+      "start" : 6.795885,
+      "end" : 7.437595,
+      "duration" : 0.641710,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.MySqlIntegrationTests",
+      "threadId" : 0,
+      "start" : 7.438843,
+      "end" : 17.192845,
+      "duration" : 9.754002,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.system.I18nPropertiesSyncTest",
+      "threadId" : 0,
+      "start" : 17.192992,
+      "end" : 17.203338,
+      "duration" : 0.010346,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.system.CrashControllerTests",
+      "threadId" : 0,
+      "start" : 17.203408,
+      "end" : 17.206447,
+      "duration" : 0.003039,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
+      "threadId" : 0,
+      "start" : 17.206843,
+      "end" : 17.377032,
+      "duration" : 0.170189,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.system.WelcomeControllerTests",
+      "threadId" : 0,
+      "start" : 17.377391,
+      "end" : 17.453401,
+      "duration" : 0.076010,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.model.ValidatorTests",
+      "threadId" : 0,
+      "start" : 17.453493,
+      "end" : 17.464904,
+      "duration" : 0.011411,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.service.ClinicServiceTests",
+      "threadId" : 0,
+      "start" : 17.465211,
+      "end" : 17.692938,
+      "duration" : 0.227727,
+      "unfinished" : false
+    },
+    {
+      "testClassName" : "org.springframework.samples.petclinic.PetClinicIntegrationTests",
+      "threadId" : 0,
+      "start" : 17.693114,
+      "end" : 18.039757,
+      "duration" : 0.346643,
+      "unfinished" : false
+    }
+  ],
   "metrics" : [
     {
-      "t" : 0.009321,
+      "t" : 0.006984,
       "active" : 0,
-      "heapUsed" : 27,
+      "heapUsed" : 26,
       "heapCommitted" : 1032,
-      "gc" : true,
+      "gc" : false,
       "processCpu" : 0.000,
       "systemCpu" : 0.000,
       "totalThreads" : 8,
       "daemonThreads" : 7,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 0.771001,
+      "t" : 0.274854,
       "active" : 0,
-      "heapUsed" : 21,
-      "heapCommitted" : 136,
+      "heapUsed" : 138,
+      "heapCommitted" : 1032,
       "gc" : true,
-      "processCpu" : 23.962,
-      "systemCpu" : 28.392,
+      "processCpu" : 28.419,
+      "systemCpu" : 42.947,
       "totalThreads" : 9,
       "daemonThreads" : 7,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 1.029269,
+      "t" : 0.527028,
+      "active" : 0,
+      "heapUsed" : 25,
+      "heapCommitted" : 112,
+      "gc" : true,
+      "processCpu" : 20.686,
+      "systemCpu" : 50.000,
+      "totalThreads" : 9,
+      "daemonThreads" : 7,
+      "containersCount" : null
+    },
+    {
+      "t" : 0.782138,
+      "active" : 1,
+      "heapUsed" : 62,
+      "heapCommitted" : 128,
+      "gc" : true,
+      "processCpu" : 25.527,
+      "systemCpu" : 50.000,
+      "totalThreads" : 9,
+      "daemonThreads" : 7,
+      "containersCount" : null
+    },
+    {
+      "t" : 1.037103,
       "active" : 1,
       "heapUsed" : 62,
       "heapCommitted" : 112,
       "gc" : true,
-      "processCpu" : 18.971,
-      "systemCpu" : 28.392,
-      "totalThreads" : 10,
-      "daemonThreads" : 7,
-      "containersCount" : 0
-    },
-    {
-      "t" : 1.287327,
-      "active" : 1,
-      "heapUsed" : 209,
-      "heapCommitted" : 568,
-      "gc" : false,
-      "processCpu" : 28.192,
-      "systemCpu" : 28.392,
-      "totalThreads" : 9,
-      "daemonThreads" : 7,
-      "containersCount" : 0
-    },
-    {
-      "t" : 1.545239,
-      "active" : 1,
-      "heapUsed" : 265,
-      "heapCommitted" : 568,
-      "gc" : true,
-      "processCpu" : 7.164,
-      "systemCpu" : 22.455,
+      "processCpu" : 9.296,
+      "systemCpu" : 50.000,
       "totalThreads" : 11,
       "daemonThreads" : 9,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 1.798738,
+      "t" : 1.291425,
       "active" : 1,
-      "heapUsed" : 40,
+      "heapUsed" : 56,
+      "heapCommitted" : 120,
+      "gc" : true,
+      "processCpu" : 24.967,
+      "systemCpu" : 37.556,
+      "totalThreads" : 11,
+      "daemonThreads" : 9,
+      "containersCount" : null
+    },
+    {
+      "t" : 1.542868,
+      "active" : 1,
+      "heapUsed" : 68,
+      "heapCommitted" : 120,
+      "gc" : true,
+      "processCpu" : 26.937,
+      "systemCpu" : 38.117,
+      "totalThreads" : 11,
+      "daemonThreads" : 9,
+      "containersCount" : null
+    },
+    {
+      "t" : 1.796016,
+      "active" : 1,
+      "heapUsed" : 39,
       "heapCommitted" : 136,
       "gc" : true,
-      "processCpu" : 20.770,
-      "systemCpu" : 25.499,
+      "processCpu" : 20.714,
+      "systemCpu" : 30.110,
       "totalThreads" : 11,
       "daemonThreads" : 9,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 2.051086,
-      "active" : 1,
-      "heapUsed" : 34,
+      "t" : 2.051122,
+      "active" : 2,
+      "heapUsed" : 35,
       "heapCommitted" : 152,
       "gc" : true,
-      "processCpu" : 22.175,
-      "systemCpu" : 25.055,
+      "processCpu" : 30.623,
+      "systemCpu" : 46.018,
       "totalThreads" : 11,
       "daemonThreads" : 9,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 2.308895,
-      "active" : 2,
-      "heapUsed" : 52,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 15.425,
-      "systemCpu" : 18.038,
-      "totalThreads" : 11,
-      "daemonThreads" : 9,
-      "containersCount" : 0
-    },
-    {
-      "t" : 2.563521,
-      "active" : 2,
-      "heapUsed" : 124,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 27.925,
-      "systemCpu" : 32.274,
-      "totalThreads" : 11,
-      "daemonThreads" : 9,
-      "containersCount" : 0
-    },
-    {
-      "t" : 2.821319,
+      "t" : 2.303241,
       "active" : 3,
-      "heapUsed" : 196,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 27.479,
-      "systemCpu" : 51.204,
-      "totalThreads" : 11,
-      "daemonThreads" : 9,
-      "containersCount" : 0
-    },
-    {
-      "t" : 3.079169,
-      "active" : 5,
-      "heapUsed" : 324,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 28.507,
-      "systemCpu" : 34.641,
-      "totalThreads" : 11,
-      "daemonThreads" : 9,
-      "containersCount" : 0
-    },
-    {
-      "t" : 3.337515,
-      "active" : 5,
-      "heapUsed" : 348,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 0.597,
-      "systemCpu" : 15.858,
-      "totalThreads" : 13,
-      "daemonThreads" : 11,
-      "containersCount" : 0
-    },
-    {
-      "t" : 3.591831,
-      "active" : 5,
-      "heapUsed" : 348,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 0.114,
-      "systemCpu" : 25.662,
-      "totalThreads" : 13,
-      "daemonThreads" : 11,
-      "containersCount" : 0
-    },
-    {
-      "t" : 3.850134,
-      "active" : 5,
-      "heapUsed" : 348,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 0.090,
-      "systemCpu" : 29.067,
-      "totalThreads" : 13,
-      "daemonThreads" : 11,
-      "containersCount" : 0
-    },
-    {
-      "t" : 4.106135,
-      "active" : 5,
-      "heapUsed" : 348,
-      "heapCommitted" : 592,
-      "gc" : false,
-      "processCpu" : 0.164,
-      "systemCpu" : 10.217,
-      "totalThreads" : 13,
-      "daemonThreads" : 11,
-      "containersCount" : 0
-    },
-    {
-      "t" : 4.364689,
-      "active" : 5,
-      "heapUsed" : 356,
-      "heapCommitted" : 592,
+      "heapUsed" : 60,
+      "heapCommitted" : 152,
       "gc" : true,
-      "processCpu" : 0.645,
-      "systemCpu" : 13.380,
+      "processCpu" : 23.414,
+      "systemCpu" : 34.318,
       "totalThreads" : 11,
       "daemonThreads" : 9,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 4.624282,
-      "active" : 5,
-      "heapUsed" : 132,
+      "t" : 2.558374,
+      "active" : 4,
+      "heapUsed" : 104,
+      "heapCommitted" : 152,
+      "gc" : true,
+      "processCpu" : 30.989,
+      "systemCpu" : 43.956,
+      "totalThreads" : 11,
+      "daemonThreads" : 9,
+      "containersCount" : null
+    },
+    {
+      "t" : 2.811376,
+      "active" : 4,
+      "heapUsed" : 218,
       "heapCommitted" : 592,
       "gc" : false,
-      "processCpu" : 11.142,
-      "systemCpu" : 12.131,
+      "processCpu" : 16.084,
+      "systemCpu" : 26.652,
       "totalThreads" : 11,
       "daemonThreads" : 9,
-      "containersCount" : 0
+      "containersCount" : null
     },
     {
-      "t" : 4.883069,
-      "active" : 5,
-      "heapUsed" : 292,
+      "t" : 3.061941,
+      "active" : 4,
+      "heapUsed" : 306,
       "heapCommitted" : 592,
-      "gc" : true,
-      "processCpu" : 18.486,
+      "gc" : false,
+      "processCpu" : 8.655,
       "systemCpu" : 24.138,
-      "totalThreads" : 14,
+      "totalThreads" : 11,
       "daemonThreads" : 9,
       "containersCount" : 0
     },
     {
-      "t" : 5.140845,
-      "active" : 5,
-      "heapUsed" : 65,
+      "t" : 3.336849,
+      "active" : 4,
+      "heapUsed" : 354,
       "heapCommitted" : 592,
       "gc" : true,
-      "processCpu" : 17.632,
-      "systemCpu" : 18.561,
+      "processCpu" : 5.322,
+      "systemCpu" : 32.711,
+      "totalThreads" : 11,
+      "daemonThreads" : 9,
+      "containersCount" : 0
+    },
+    {
+      "t" : 3.593518,
+      "active" : 5,
+      "heapUsed" : 58,
+      "heapCommitted" : 592,
+      "gc" : false,
+      "processCpu" : 6.303,
+      "systemCpu" : 31.498,
+      "totalThreads" : 14,
+      "daemonThreads" : 12,
+      "containersCount" : 0
+    },
+    {
+      "t" : 3.846231,
+      "active" : 5,
+      "heapUsed" : 66,
+      "heapCommitted" : 592,
+      "gc" : false,
+      "processCpu" : 0.240,
+      "systemCpu" : 31.498,
+      "totalThreads" : 14,
+      "daemonThreads" : 12,
+      "containersCount" : 0
+    },
+    {
+      "t" : 4.102474,
+      "active" : 5,
+      "heapUsed" : 66,
+      "heapCommitted" : 592,
+      "gc" : false,
+      "processCpu" : 0.086,
+      "systemCpu" : 31.498,
+      "totalThreads" : 14,
+      "daemonThreads" : 12,
+      "containersCount" : 0
+    },
+    {
+      "t" : 4.355299,
+      "active" : 5,
+      "heapUsed" : 66,
+      "heapCommitted" : 592,
+      "gc" : false,
+      "processCpu" : 0.063,
+      "systemCpu" : 25.092,
+      "totalThreads" : 14,
+      "daemonThreads" : 12,
+      "containersCount" : 0
+    },
+    {
+      "t" : 4.611275,
+      "active" : 5,
+      "heapUsed" : 66,
+      "heapCommitted" : 592,
+      "gc" : false,
+      "processCpu" : 0.641,
+      "systemCpu" : 31.223,
+      "totalThreads" : 12,
+      "daemonThreads" : 10,
+      "containersCount" : 0
+    },
+    {
+      "t" : 4.868157,
+      "active" : 5,
+      "heapUsed" : 154,
+      "heapCommitted" : 592,
+      "gc" : false,
+      "processCpu" : 8.374,
+      "systemCpu" : 17.943,
+      "totalThreads" : 12,
+      "daemonThreads" : 10,
+      "containersCount" : 0
+    },
+    {
+      "t" : 5.122883,
+      "active" : 5,
+      "heapUsed" : 298,
+      "heapCommitted" : 592,
+      "gc" : true,
+      "processCpu" : 20.876,
+      "systemCpu" : 20.876,
+      "totalThreads" : 12,
+      "daemonThreads" : 10,
+      "containersCount" : 0
+    },
+    {
+      "t" : 5.377006,
+      "active" : 5,
+      "heapUsed" : 109,
+      "heapCommitted" : 592,
+      "gc" : true,
+      "processCpu" : 14.469,
+      "systemCpu" : 32.931,
       "totalThreads" : 18,
       "daemonThreads" : 13,
       "containersCount" : 0
     },
     {
-      "t" : 5.400411,
+      "t" : 5.634629,
       "active" : 5,
-      "heapUsed" : 147,
+      "heapUsed" : 120,
       "heapCommitted" : 240,
       "gc" : true,
-      "processCpu" : 11.337,
-      "systemCpu" : 18.561,
-      "totalThreads" : 18,
-      "daemonThreads" : 13,
+      "processCpu" : 18.843,
+      "systemCpu" : 33.333,
+      "totalThreads" : 19,
+      "daemonThreads" : 14,
       "containersCount" : 0
     },
     {
-      "t" : 5.655117,
+      "t" : 5.888641,
       "active" : 5,
-      "heapUsed" : 69,
+      "heapUsed" : 168,
       "heapCommitted" : 240,
       "gc" : true,
-      "processCpu" : 10.426,
-      "systemCpu" : 16.741,
-      "totalThreads" : 18,
-      "daemonThreads" : 13,
+      "processCpu" : 9.930,
+      "systemCpu" : 33.333,
+      "totalThreads" : 19,
+      "daemonThreads" : 14,
       "containersCount" : 0
     },
     {
-      "t" : 5.911155,
+      "t" : 6.141482,
       "active" : 5,
-      "heapUsed" : 137,
-      "heapCommitted" : 240,
-      "gc" : true,
-      "processCpu" : 19.245,
-      "systemCpu" : 24.615,
-      "totalThreads" : 18,
-      "daemonThreads" : 13,
+      "heapUsed" : 99,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 13.561,
+      "systemCpu" : 33.333,
+      "totalThreads" : 19,
+      "daemonThreads" : 14,
       "containersCount" : 0
     },
     {
-      "t" : 6.170286,
+      "t" : 6.398819,
       "active" : 5,
-      "heapUsed" : 163,
+      "heapUsed" : 259,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 22.977,
-      "systemCpu" : 25.806,
-      "totalThreads" : 30,
-      "daemonThreads" : 25,
+      "processCpu" : 22.114,
+      "systemCpu" : 28.320,
+      "totalThreads" : 19,
+      "daemonThreads" : 14,
       "containersCount" : 0
     },
     {
-      "t" : 6.428034,
-      "active" : 6,
-      "heapUsed" : 299,
+      "t" : 6.655777,
+      "active" : 5,
+      "heapUsed" : 387,
       "heapCommitted" : 632,
       "gc" : true,
-      "processCpu" : 22.519,
-      "systemCpu" : 22.519,
-      "totalThreads" : 35,
-      "daemonThreads" : 30,
+      "processCpu" : 13.786,
+      "systemCpu" : 47.702,
+      "totalThreads" : 31,
+      "daemonThreads" : 26,
       "containersCount" : 0
     },
     {
-      "t" : 6.682343,
+      "t" : 6.913218,
       "active" : 6,
-      "heapUsed" : 129,
+      "heapUsed" : 138,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 24.817,
-      "systemCpu" : 34.426,
-      "totalThreads" : 35,
-      "daemonThreads" : 27,
+      "processCpu" : 27.755,
+      "systemCpu" : 61.505,
+      "totalThreads" : 36,
+      "daemonThreads" : 31,
       "containersCount" : 0
     },
     {
-      "t" : 6.935784,
+      "t" : 7.168556,
       "active" : 6,
-      "heapUsed" : 241,
+      "heapUsed" : 282,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 24.345,
-      "systemCpu" : 40.667,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
+      "processCpu" : 15.824,
+      "systemCpu" : 47.253,
+      "totalThreads" : 40,
+      "daemonThreads" : 32,
       "containersCount" : 0
     },
     {
-      "t" : 7.190052,
+      "t" : 7.426088,
       "active" : 6,
-      "heapUsed" : 241,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 1.269,
-      "systemCpu" : 39.911,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 0
-    },
-    {
-      "t" : 7.443768,
-      "active" : 6,
-      "heapUsed" : 281,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 3.322,
-      "systemCpu" : 15.200,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 0
-    },
-    {
-      "t" : 7.698410,
-      "active" : 6,
-      "heapUsed" : 329,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 4.859,
-      "systemCpu" : 42.949,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 7.961156,
-      "active" : 6,
-      "heapUsed" : 337,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 1.031,
-      "systemCpu" : 19.403,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 8.220960,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.568,
-      "systemCpu" : 19.403,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 8.483667,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.711,
-      "systemCpu" : 19.403,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 8.743463,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.435,
-      "systemCpu" : 10.436,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 9.010538,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.587,
-      "systemCpu" : 14.496,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 9.282547,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.826,
-      "systemCpu" : 11.180,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 9.542303,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.599,
-      "systemCpu" : 4.681,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 9.805343,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.809,
-      "systemCpu" : 8.085,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 10.065602,
-      "active" : 6,
-      "heapUsed" : 345,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.927,
-      "systemCpu" : 12.346,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 10.321756,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.607,
-      "systemCpu" : 12.346,
-      "totalThreads" : 55,
-      "daemonThreads" : 47,
-      "containersCount" : 1
-    },
-    {
-      "t" : 10.582300,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.232,
-      "systemCpu" : 12.346,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 1
-    },
-    {
-      "t" : 10.841235,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.509,
-      "systemCpu" : 13.299,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 1
-    },
-    {
-      "t" : 11.104277,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.509,
-      "systemCpu" : 36.975,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 1
-    },
-    {
-      "t" : 11.364985,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.137,
-      "systemCpu" : 36.975,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 1
-    },
-    {
-      "t" : 11.629280,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.479,
-      "systemCpu" : 10.722,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 1
-    },
-    {
-      "t" : 11.886344,
-      "active" : 6,
-      "heapUsed" : 353,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.510,
-      "systemCpu" : 18.182,
-      "totalThreads" : 54,
-      "daemonThreads" : 46,
-      "containersCount" : 1
-    },
-    {
-      "t" : 12.147924,
-      "active" : 7,
-      "heapUsed" : 409,
+      "heapUsed" : 394,
       "heapCommitted" : 632,
       "gc" : true,
-      "processCpu" : 6.478,
-      "systemCpu" : 18.182,
-      "totalThreads" : 53,
-      "daemonThreads" : 45,
+      "processCpu" : 22.686,
+      "systemCpu" : 57.516,
+      "totalThreads" : 60,
+      "daemonThreads" : 50,
+      "containersCount" : 0
+    },
+    {
+      "t" : 7.680200,
+      "active" : 6,
+      "heapUsed" : 110,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 6.078,
+      "systemCpu" : 67.401,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
       "containersCount" : 1
     },
     {
-      "t" : 12.408058,
-      "active" : 7,
-      "heapUsed" : 137,
+      "t" : 7.943267,
+      "active" : 6,
+      "heapUsed" : 110,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 11.561,
-      "systemCpu" : 18.182,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
+      "processCpu" : 0.539,
+      "systemCpu" : 42.489,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
       "containersCount" : 1
     },
     {
-      "t" : 12.664231,
-      "active" : 7,
-      "heapUsed" : 137,
+      "t" : 8.204835,
+      "active" : 6,
+      "heapUsed" : 110,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 3.275,
-      "systemCpu" : 27.103,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
+      "processCpu" : 0.396,
+      "systemCpu" : 42.489,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
     },
     {
-      "t" : 12.926771,
-      "active" : 7,
-      "heapUsed" : 137,
+      "t" : 8.462283,
+      "active" : 6,
+      "heapUsed" : 110,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 0.459,
-      "systemCpu" : 19.828,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
+      "processCpu" : 0.272,
+      "systemCpu" : 20.601,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
     },
     {
-      "t" : 13.189368,
-      "active" : 7,
-      "heapUsed" : 145,
+      "t" : 8.721355,
+      "active" : 6,
+      "heapUsed" : 110,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 0.518,
-      "systemCpu" : 12.871,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
+      "processCpu" : 0.227,
+      "systemCpu" : 15.086,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
     },
     {
-      "t" : 13.450772,
-      "active" : 7,
-      "heapUsed" : 145,
+      "t" : 8.982383,
+      "active" : 6,
+      "heapUsed" : 110,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 0.436,
-      "systemCpu" : 12.871,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
+      "processCpu" : 0.398,
+      "systemCpu" : 15.203,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
     },
     {
-      "t" : 13.709705,
-      "active" : 7,
-      "heapUsed" : 145,
+      "t" : 9.239294,
+      "active" : 6,
+      "heapUsed" : 110,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.279,
+      "systemCpu" : 15.203,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 9.500243,
+      "active" : 6,
+      "heapUsed" : 110,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.581,
+      "systemCpu" : 24.406,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 9.756247,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.421,
+      "systemCpu" : 18.519,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 10.015283,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.380,
+      "systemCpu" : 18.519,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 10.277381,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.278,
+      "systemCpu" : 18.519,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 10.534345,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.259,
+      "systemCpu" : 22.406,
+      "totalThreads" : 49,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 10.795413,
+      "active" : 6,
+      "heapUsed" : 118,
       "heapCommitted" : 632,
       "gc" : false,
       "processCpu" : 0.453,
-      "systemCpu" : 8.936,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 13.973428,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 1.201,
-      "systemCpu" : 5.319,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 14.235001,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.691,
-      "systemCpu" : 8.439,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 14.498855,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 1.132,
-      "systemCpu" : 4.883,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 14.762893,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.179,
-      "systemCpu" : 11.628,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 15.020951,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.292,
-      "systemCpu" : 10.580,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 15.279359,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.330,
-      "systemCpu" : 10.580,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 15.537622,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.375,
-      "systemCpu" : 10.580,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 15.794977,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.408,
-      "systemCpu" : 8.997,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 16.064774,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.663,
-      "systemCpu" : 8.997,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 16.328729,
-      "active" : 7,
-      "heapUsed" : 145,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.357,
-      "systemCpu" : 8.997,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 16.593013,
-      "active" : 7,
-      "heapUsed" : 153,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.374,
-      "systemCpu" : 8.997,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 16.853106,
-      "active" : 7,
-      "heapUsed" : 153,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 0.256,
-      "systemCpu" : 6.557,
-      "totalThreads" : 53,
-      "daemonThreads" : 42,
-      "containersCount" : 2
-    },
-    {
-      "t" : 17.113977,
-      "active" : 7,
-      "heapUsed" : 217,
-      "heapCommitted" : 632,
-      "gc" : false,
-      "processCpu" : 7.016,
-      "systemCpu" : 15.484,
-      "totalThreads" : 69,
-      "daemonThreads" : 58,
-      "containersCount" : 2
-    },
-    {
-      "t" : 17.375146,
-      "active" : 9,
-      "heapUsed" : 337,
-      "heapCommitted" : 632,
-      "gc" : true,
-      "processCpu" : 12.482,
-      "systemCpu" : 46.908,
-      "totalThreads" : 88,
-      "daemonThreads" : 74,
+      "systemCpu" : 15.880,
+      "totalThreads" : 48,
+      "daemonThreads" : 40,
       "containersCount" : 1
     },
     {
-      "t" : 17.636701,
-      "active" : 11,
-      "heapUsed" : 142,
+      "t" : 11.050992,
+      "active" : 6,
+      "heapUsed" : 118,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 17.847,
-      "systemCpu" : 46.908,
-      "totalThreads" : 86,
-      "daemonThreads" : 72,
+      "processCpu" : 0.283,
+      "systemCpu" : 11.792,
+      "totalThreads" : 48,
+      "daemonThreads" : 40,
       "containersCount" : 1
     },
     {
-      "t" : 17.816628,
-      "active" : 11,
+      "t" : 11.311230,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.351,
+      "systemCpu" : 11.792,
+      "totalThreads" : 48,
+      "daemonThreads" : 40,
+      "containersCount" : 1
+    },
+    {
+      "t" : 11.569444,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.252,
+      "systemCpu" : 10.857,
+      "totalThreads" : 48,
+      "daemonThreads" : 40,
+      "containersCount" : 1
+    },
+    {
+      "t" : 11.830887,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.378,
+      "systemCpu" : 15.711,
+      "totalThreads" : 48,
+      "daemonThreads" : 40,
+      "containersCount" : 1
+    },
+    {
+      "t" : 12.089211,
+      "active" : 6,
+      "heapUsed" : 118,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.111,
+      "systemCpu" : 15.870,
+      "totalThreads" : 48,
+      "daemonThreads" : 40,
+      "containersCount" : 1
+    },
+    {
+      "t" : 12.347997,
+      "active" : 7,
+      "heapUsed" : 214,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 10.006,
+      "systemCpu" : 27.332,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 1
+    },
+    {
+      "t" : 12.606138,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 6.435,
+      "systemCpu" : 42.952,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 12.870272,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 1.592,
+      "systemCpu" : 25.159,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 13.134890,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.216,
+      "systemCpu" : 18.337,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 13.396412,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.207,
+      "systemCpu" : 18.337,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 13.657221,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.310,
+      "systemCpu" : 22.854,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 13.915324,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.918,
+      "systemCpu" : 20.860,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 14.177839,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.252,
+      "systemCpu" : 20.860,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 14.433423,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.135,
+      "systemCpu" : 20.860,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 14.690225,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.211,
+      "systemCpu" : 18.484,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 14.951241,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.662,
+      "systemCpu" : 16.559,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 15.209214,
+      "active" : 7,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.193,
+      "systemCpu" : 57.143,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 15.468200,
+      "active" : 7,
       "heapUsed" : 238,
       "heapCommitted" : 632,
       "gc" : false,
-      "processCpu" : 16.947,
-      "systemCpu" : 26.015,
-      "totalThreads" : 109,
-      "daemonThreads" : 92,
+      "processCpu" : 0.199,
+      "systemCpu" : 17.666,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 15.730096,
+      "active" : 7,
+      "heapUsed" : 238,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.451,
+      "systemCpu" : 14.286,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 15.990693,
+      "active" : 7,
+      "heapUsed" : 238,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.307,
+      "systemCpu" : 11.677,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 16.251213,
+      "active" : 7,
+      "heapUsed" : 238,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.143,
+      "systemCpu" : 10.367,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 16.508465,
+      "active" : 7,
+      "heapUsed" : 238,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.212,
+      "systemCpu" : 12.258,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 16.765280,
+      "active" : 7,
+      "heapUsed" : 238,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 0.141,
+      "systemCpu" : 16.079,
+      "totalThreads" : 52,
+      "daemonThreads" : 41,
+      "containersCount" : 2
+    },
+    {
+      "t" : 17.026533,
+      "active" : 7,
+      "heapUsed" : 302,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 4.133,
+      "systemCpu" : 16.079,
+      "totalThreads" : 67,
+      "daemonThreads" : 56,
+      "containersCount" : 2
+    },
+    {
+      "t" : 17.287334,
+      "active" : 8,
+      "heapUsed" : 342,
+      "heapCommitted" : 632,
+      "gc" : true,
+      "processCpu" : 7.902,
+      "systemCpu" : 16.079,
+      "totalThreads" : 67,
+      "daemonThreads" : 56,
+      "containersCount" : 1
+    },
+    {
+      "t" : 17.546221,
+      "active" : 10,
+      "heapUsed" : 134,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 17.317,
+      "systemCpu" : 37.661,
+      "totalThreads" : 84,
+      "daemonThreads" : 70,
+      "containersCount" : 1
+    },
+    {
+      "t" : 17.803750,
+      "active" : 11,
+      "heapUsed" : 230,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 15.139,
+      "systemCpu" : 55.325,
+      "totalThreads" : 88,
+      "daemonThreads" : 71,
+      "containersCount" : 1
+    },
+    {
+      "t" : 18.042973,
+      "active" : 11,
+      "heapUsed" : 310,
+      "heapCommitted" : 632,
+      "gc" : false,
+      "processCpu" : 17.054,
+      "systemCpu" : 55.325,
+      "totalThreads" : 115,
+      "daemonThreads" : 98,
       "containersCount" : 1
     }
   ]
@@ -1442,6 +1666,11 @@
     const isIdle = d => d.key === "keepalive";
 
     let contexts=[], segs=[], metrics=[], N_LANES=0, T0=0, T1=1, META={};
+    // test class spans (absent in reports of older versions) and their worker lanes
+    let classSpans=[], classLanes=[];
+    // hatched stretches on the context lanes where a test class using the context runs, but the
+    // context doesn't exist yet ("before") or anymore ("after") — see engineGaps()
+    let engineSegs=[];
     const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     const simpleName=fqn=>{const s=String(fqn||"");const i=s.lastIndexOf(".");return i<0?s:s.slice(i+1);};
 
@@ -1488,10 +1717,10 @@
     let navMove=null;             // navigator's window setter, in timeline seconds
     let navDraw=null;             // navigator's context redraw
 
-    // k=1 is "whole run visible" (the default view); k<1 zooms out past it, leaving slack —
-    // d3's default constrain() would center the run in that slack, we pin it left (tx=0)
-    // instead so t=0 always sits at the y-axis.
-    const K_MIN=0.5, K_MAX=20000;
+    // k=1 is "whole run visible" (the default view); scroll/pinch stop there. The "Zoom out 2×"
+    // button goes past it to K_OUT, leaving slack — d3's default constrain() would center the
+    // run in that slack, we pin it left (tx=0) instead so t=0 always sits at the y-axis.
+    const K_MIN=1, K_OUT=0.5, K_MAX=20000;
     const K_MAX_BRUSH=10000;        // navigator handles are coarse, so they zoom less deep
     const clampTx=(tx,k,w)=>Math.max(Math.min(0,(1-k)*w), Math.min(0,tx));
 
@@ -1505,6 +1734,9 @@
     function syncTransform(t){ d3.selectAll("svg .zoom-overlay").property("__zoom", t); }
 
     function applyView(syncWindow){
+        // wheel/pinch may not go below k=1, except while already zoomed out via the button
+        zoom.scaleExtent([current.k<1?K_OUT:K_MIN,K_MAX]);
+        d3.select("#zoomOut").property("disabled",current.k<=K_OUT);
         syncTransform(current);
         xz = current.rescaleX(x);
         charts.forEach(c=>c.draw());
@@ -1520,7 +1752,7 @@
 
     function setView(t0,t1){
         const px0=x(t0), px1=x(t1);
-        const k=Math.max(K_MIN, Math.min(K_MAX_BRUSH, INNERW/Math.max(1, px1-px0)));
+        const k=Math.max(K_OUT, Math.min(K_MAX_BRUSH, INNERW/Math.max(1, px1-px0)));
         current=d3.zoomIdentity.translate(clampTx(-k*px0,k,INNERW),0).scale(k);
         applyView(false);
     }
@@ -1539,6 +1771,11 @@
     function applyZoomBehavior(svg,innerW,innerH){
         zoom.translateExtent([[0,0],[innerW,innerH]]).extent([[0,0],[innerW,innerH]]);
         svg.select(".zoom-overlay").call(zoom).property("__zoom", current);
+    }
+
+    function zoomOutMore(){
+        current=d3.zoomIdentity.scale(K_OUT);
+        applyView(true);
     }
 
     function resetZoom(){
@@ -1623,11 +1860,18 @@
         const grid=g.append("g").attr("class","grid");
         const xAxisG=g.append("g").attr("class","axis").attr("transform",`translate(0,${innerH})`);
         const labels=g.append("g");
+        const hatches=g.append("g").attr("clip-path","url(#clipG)");
         const bars=g.append("g").attr("clip-path","url(#clipG)");
         const frame=g.append("rect").attr("class","ctx-frame");
         const defs=svg.append("defs");
         defs.append("clipPath").attr("id","clipG")
             .append("rect").attr("width",innerW).attr("height",innerH);
+        // user-space pattern: the hatching stays put under zoom, only the rect bounds move
+        const pat=defs.append("pattern").attr("id","engineHatch").attr("patternUnits","userSpaceOnUse")
+            .attr("width",6).attr("height",6).attr("patternTransform","rotate(45)");
+        pat.append("rect").attr("width",6).attr("height",6).attr("fill",css("--engine-bg"));
+        pat.append("line").attr("x1",0).attr("y1",0).attr("x2",0).attr("y2",6)
+            .attr("stroke",css("--engine-hatch")).attr("stroke-width",2);
 
         // static lane backgrounds + labels: "#<contextId> <SimpleTestClassName> +<reusing classes>"
         contexts.forEach((c,i)=>{
@@ -1697,6 +1941,26 @@
                 .text(d=>{const w=pxw(d);
                     if(w<=46)return "";
                     return w>150?`${d.label} · ${fmtDur(d.dur)}`:d.label;});
+
+            const hsel=hatches.selectAll("g.engine").data(
+                engineSegs.filter(d=>d.end>=xz.domain()[0]&&d.start<=xz.domain()[1]), d=>d.uid);
+            hsel.exit().remove();
+            const hent=hsel.enter().append("g").attr("class","engine");
+            hent.append("rect");
+            hent.append("text");
+            const hmerged=hent.merge(hsel);
+            hmerged.select("rect")
+                .attr("x",px0).attr("y",d=>d.lane*(LANE_H+GAP)+2)
+                .attr("width",pxw).attr("height",LANE_H-4)
+                .attr("fill","url(#engineHatch)");
+            hmerged.select("text")
+                // "before" ends at the context's first bar, so its label is right-aligned to it
+                .attr("text-anchor",d=>d.side==="before"?"end":"start")
+                .attr("x",d=>d.side==="before"?px0(d)+pxw(d)-5:px0(d)+5)
+                .attr("y",d=>d.lane*(LANE_H+GAP)+LANE_H/2+3.5)
+                .text(d=>{const w=pxw(d);
+                    if(w<=80)return "";
+                    return w>190?`${d.label} · ${fmtDur(d.dur)}`:d.label;});
             drawFrame();
         }
 
@@ -1706,8 +1970,10 @@
                 moveCrosshair(xz.invert(px));
                 // hit-test the phase rectangle under the cursor (the overlay sits above the bars)
                 const lane=Math.floor(py/(LANE_H+GAP)), tm=xz.invert(px);
-                const hit=(lane>=0&&lane<N_LANES)?segs.find(d=>d.lane===lane&&d.start<=tm&&d.end>tm):null;
-                const key=hit?hit.lane:null;
+                const inLane=lane>=0&&lane<N_LANES;
+                const hit=inLane?segs.find(d=>d.lane===lane&&d.start<=tm&&d.end>tm):null;
+                const eng=!hit&&inLane?engineSegs.find(d=>d.lane===lane&&d.start<=tm&&d.end>tm):null;
+                const key=hit?hit.lane:eng?eng.lane:null;
                 if(key!==frameKey){ frameKey=key; drawFrame(); }
                 if(hit){
                     // the event's own testClassName is the class that was running when the
@@ -1725,9 +1991,105 @@
                         `<br><span class="row">worker-${hit.thread+1} · json type "<b>${esc(hit.type)}</b>"</span>`+
                         usedByHtml(contexts[hit.lane]),ev);
                 }
+                else if(eng){
+                    showTip(
+                        `<b>context #${esc(eng.ctxId)} · test class ${eng.side==="before"?"running before the context":"running after the context"}</b>`+
+                        eng.classes.map(n=>`<br><span class="row">${esc(n)}</span>`).join("")+
+                        `<br><span class="row">start: <b>${fmtTime(eng.start)}</b></span>`+
+                        `<br><span class="row">duration: <b>${fmtDur(eng.dur)}</b></span>`+
+                        `<br><span class="row">${eng.side==="before"
+                            ?"the test engine started the class, the context was not requested yet: class-level setup outside Spring (extensions, @BeforeAll/@BeforeClass, e.g. Testcontainers)"
+                            :"the context was closed, the test engine still runs the class (e.g. @AfterAll/@AfterClass, extensions)"}</span>`+
+                        `<br><span class="row">worker-${eng.threads.map(t=>t+1).join(", worker-")}</span>`,ev);
+                }
                 else hideTip();
             })
             .on("pointerleave.cross",()=>{moveCrosshair(null);hideTip();frameKey=null;drawFrame();});
+        applyZoomBehavior(svg,innerW,innerH);
+        return {draw,crosshair,innerW};
+    }
+
+    /* ====================== test class swimlanes ======================
+       one lane per worker thread; a nested class (Outer$Inner, or a class started by another
+       engine inside a test) runs within its outer class, so it goes one row further down */
+    function buildClasses(){
+        const W=width(), ROW_H=18, GAP=3, innerW=W-M.left-M.right;
+        let y0=0;
+        classLanes.forEach(l=>{l.y=y0; l.h=l.rows*ROW_H; y0+=l.h+GAP;});
+        const innerH=Math.max(ROW_H,y0-GAP), H=innerH+M.top+M.bottom;
+        const svg=d3.select("#classes").html("").append("svg").attr("viewBox",`0 0 ${W} ${H}`).attr("height",H);
+        const g=svg.append("g").attr("transform",`translate(${M.left},${M.top})`);
+        const grid=g.append("g").attr("class","grid");
+        const xAxisG=g.append("g").attr("class","axis").attr("transform",`translate(0,${innerH})`);
+        svg.append("defs").append("clipPath").attr("id","clipC")
+            .append("rect").attr("width",innerW).attr("height",innerH);
+        classLanes.forEach((l,i)=>{
+            g.insert("rect",":first-child").attr("class","lane"+(i%2?" alt":"")).attr("x",0)
+                .attr("y",l.y).attr("width",innerW).attr("height",l.h);
+            g.append("text").attr("class","lane-label").attr("x",-8).attr("y",l.y+ROW_H/2+4)
+                .attr("text-anchor","end").text(`worker-${l.thread+1}`);
+        });
+        const bars=g.append("g").attr("clip-path","url(#clipC)");
+        const laneOf=new Map(classLanes.map(l=>[l.thread,l]));
+        const rowY=d=>laneOf.get(d.thread).y+d.depth*ROW_H;
+        const fill=d=>css(d.depth?(d.alt?"--cls-nested-b":"--cls-nested-a"):(d.alt?"--cls-b":"--cls-a"));
+
+        const crosshair=g.append("line").attr("class","crosshair").attr("y1",0).attr("y2",innerH);
+        g.append("rect").attr("class","zoom-overlay").attr("width",innerW).attr("height",innerH);
+
+        function draw(){
+            xAxisG.call(d3.axisBottom(xz).ticks(10).tickFormat(fmtAxisZoomed()));
+            grid.call(d3.axisBottom(xz).ticks(10).tickSize(innerH).tickFormat(""))
+                .selectAll("text").remove();
+            const sel=bars.selectAll("g.seg").data(
+                classSpans.filter(d=>d.end>=xz.domain()[0]&&d.start<=xz.domain()[1]), d=>d.uid);
+            sel.exit().remove();
+            const ent=sel.enter().append("g").attr("class","seg");
+            ent.append("rect");
+            ent.append("text");
+            const merged=ent.merge(sel);
+            const px0=d=>Math.max(0,xz(d.start));
+            const pxw=d=>{const w=Math.min(innerW,xz(d.end))-px0(d);return Math.max(1,w>4?w-1:w);};
+            merged.select("rect")
+                .attr("class",d=>d.unfinished?"unfinished":null)
+                .attr("x",px0).attr("y",d=>rowY(d)+1)
+                .attr("width",pxw).attr("height",ROW_H-2)
+                .attr("fill",fill);
+            merged.select("text")
+                .attr("class",d=>d.depth?"nested":null)
+                .attr("x",d=>px0(d)+4).attr("y",d=>rowY(d)+ROW_H/2+3.5)
+                .each(function(d){const w=pxw(d)-8;
+                    if(w<30){this.textContent="";return;}
+                    fitLabel(this,d.label,w-(w>160?60:0),w>160?` · ${fmtDur(d.dur)}`:"");
+                    if(this.getComputedTextLength()>w) this.textContent="";});
+        }
+
+        // contexts the class created or reused, and how long after the class start each
+        // creation began: a long delay is class-level setup outside Spring (e.g. containers)
+        function contextsHtml(d){
+            const used=contexts.filter(c=>c.testClasses.includes(d.name));
+            if(!used.length) return `<br><span class="row">no Spring context</span>`;
+            return used.map(c=>c.testClass===d.name
+                ? `<br><span class="row">context #${esc(c.id)}: created <b>+${fmtDur(Math.max(0,c.start-d.start))}</b> after class start, ready <b>+${fmtDur(Math.max(0,c.readyAt-d.start))}</b></span>`
+                : `<br><span class="row">context #${esc(c.id)}: reused from cache</span>`).join("");
+        }
+
+        svg.select(".zoom-overlay")
+            .on("pointermove.cross",ev=>{
+                const [px,py]=d3.pointer(ev), tm=xz.invert(px);
+                moveCrosshair(tm);
+                const lane=classLanes.find(l=>py>=l.y&&py<l.y+l.h);
+                const depth=lane?Math.floor((py-lane.y)/ROW_H):-1;
+                const hit=lane?classSpans.find(d=>d.thread===lane.thread&&d.depth===depth&&d.start<=tm&&d.end>tm):null;
+                if(!hit){hideTip();return;}
+                showTip(`<b>${esc(simpleName(hit.name))}</b>`+
+                    `<br><span class="row">${esc(hit.name)}</span>`+
+                    `<br><span class="row">start: <b>${fmtTime(hit.start)}</b></span>`+
+                    `<br><span class="row">duration: <b>${fmtDur(hit.dur)}</b>${hit.unfinished?" (unfinished at the end of the run)":""}</span>`+
+                    contextsHtml(hit)+
+                    `<br><span class="row">worker-${hit.thread+1}</span>`,ev);
+            })
+            .on("pointerleave.cross",()=>{moveCrosshair(null);hideTip();});
         applyZoomBehavior(svg,innerW,innerH);
         return {draw,crosshair,innerW};
     }
@@ -1848,6 +2210,11 @@
             const border = k==="keepalive" ? `;border:1px solid ${css("--ph-keepalive-edge")}` : "";
             legend.append("span").html(`<i style="background:${PHASE_FILL[k]}${border}"></i>${PHASE_TITLE[k]}`);
         });
+        if(engineSegs.length){
+            const h=css("--engine-hatch"), bg=css("--engine-bg");
+            legend.append("span").attr("title","a test class that uses the context runs, but the context doesn't exist yet / anymore")
+                .html(`<i style="background:repeating-linear-gradient(45deg,${h} 0 1.5px,${bg} 1.5px 4px);border:1px dashed ${h}"></i>Test class outside the context`);
+        }
         legend.append("span").style("opacity",.85)
             .html(`<span title="each bar spans [previous event → this event]">each bar ends at the Spring event that closes it</span>`);
     }
@@ -1878,6 +2245,8 @@
     function buildAll(){
         charts.length=0; current=d3.zoomIdentity; xz=x; navMove=null; navDraw=null;
         charts.push(buildGantt());
+        d3.select("#panel-classes").classed("hidden",!classSpans.length);
+        if(classSpans.length) charts.push(buildClasses());
 
         const ctxSeries=[{key:"active",label:"live contexts",color:"#2f8f6b",fill:"#46b289",fillOpacity:0.4}];
         charts.push(buildMetric("ctxcount",{height:64,step:true,fmtY:Math.round,
@@ -1919,6 +2288,7 @@
         buildNavigator();
     }
     d3.select("#resetZoom").on("click",resetZoom);
+    d3.select("#zoomOut").on("click",zoomOutMore);
     let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{xz=x;buildAll();},150);});
 
     // trackpad two-finger horizontal swipe → pan the timeline left/right. captured before
@@ -1931,6 +2301,50 @@
         ev.preventDefault(); ev.stopPropagation();
         panBy(ev.deltaX);
     },{capture:true,passive:false});
+
+    /* the test engine runs a class before its context is created (class-level setup outside
+       Spring) and possibly after it's closed (@DirtiesContext, teardown callbacks). For every
+       class that used a context, the parts of its span outside the context lifetime become
+       "before"/"after" zones of the context lane. Other contexts of the same class bound them,
+       so with @DirtiesContext per method the stretch between two contexts isn't claimed by all
+       contexts of the class. Overlapping zones (parallel classes) are merged per side. */
+    function engineGaps(){
+        const spansByName=d3.group(classSpans,d=>d.name);
+        const out=[];
+        contexts.forEach(c=>{
+            if(!c.events.length) return;
+            const parts={before:[],after:[]};
+            c.testClasses.forEach(name=>{
+                const spans=spansByName.get(name);
+                if(!spans) return;
+                const others=contexts.filter(o=>o!==c&&o.events.length&&o.testClasses.includes(name));
+                const prevEnd=d3.max(others.filter(o=>o.end<=c.start),o=>o.end) ?? -Infinity;
+                const nextStart=d3.min(others.filter(o=>o.start>=c.end),o=>o.start) ?? Infinity;
+                spans.forEach(s=>{
+                    const b0=Math.max(s.start,prevEnd), b1=Math.min(s.end,c.start);
+                    if(b1>b0) parts.before.push({start:b0,end:b1,name,thread:s.thread});
+                    const a0=Math.max(s.start,c.end), a1=Math.min(s.end,nextStart);
+                    if(a1>a0) parts.after.push({start:a0,end:a1,name,thread:s.thread});
+                });
+            });
+            Object.entries(parts).forEach(([side,list])=>{
+                list.sort((a,b)=>a.start-b.start);
+                const merged=[];
+                list.forEach(p=>{
+                    const last=merged[merged.length-1];
+                    if(last&&p.start<=last.end){
+                        last.end=Math.max(last.end,p.end);
+                        if(!last.classes.includes(p.name)) last.classes.push(p.name);
+                        if(!last.threads.includes(p.thread)) last.threads.push(p.thread);
+                    } else merged.push({start:p.start,end:p.end,classes:[p.name],threads:[p.thread]});
+                });
+                merged.forEach((m,i)=>out.push(Object.assign(m,{uid:`e${c.id}${side}${i}`,
+                    lane:c.lane, ctxId:c.id, side, dur:m.end-m.start,
+                    label:side==="before"?"class before context":"class after context"})));
+            });
+        });
+        return out;
+    }
 
     /* ====================== load data & render ====================== */
     function ingest(data){
@@ -1958,6 +2372,29 @@
                 end: evs.length?evs[evs.length-1].end:0};
         });
         segs=contexts.flatMap(c=>c.events);
+        // the moment the context became usable: the end of its refreshed phase
+        contexts.forEach(c=>{const r=c.events.find(e=>e.type==="refreshed"); c.readyAt=r?r.end:c.end;});
+
+        classSpans=(data.testClasses||[]).map((t,i)=>({uid:"c"+i, name:t.testClassName||"",
+            label:simpleName(t.testClassName).split("$").pop(),
+            thread:t.threadId|0, start:+t.start, end:+t.end,
+            dur:t.duration!=null?+t.duration:(+t.end-+t.start), unfinished:!!t.unfinished}));
+        // nesting depth per worker: a span starting before the enclosing one ends is nested in it
+        const byThread=d3.group(classSpans,d=>d.thread);
+        classLanes=[...byThread.keys()].sort((a,b)=>a-b).map(thread=>{
+            const spans=byThread.get(thread).slice().sort((a,b)=>a.start-b.start||b.end-a.end);
+            const open=[], nAtDepth=[];
+            let rows=1;
+            spans.forEach(d=>{
+                while(open.length&&open[open.length-1].end<=d.start) open.pop();
+                d.depth=open.length; open.push(d);
+                // alternate the shade between neighbours on the same row
+                d.alt=(nAtDepth[d.depth]=(nAtDepth[d.depth]||0)+1)%2===0;
+                rows=Math.max(rows,d.depth+1);
+            });
+            return {thread,rows};
+        });
+        engineSegs=engineGaps();
 
         N_LANES=Math.max(1,contexts.length);
         T0=0;
@@ -1968,34 +2405,26 @@
         const closed=contexts.filter(c=>c.events.some(e=>e.type==="destroying")).length;
         const nClasses=new Set(contexts.flatMap(c=>c.testClasses).filter(Boolean)).size;
         const threads=META.threads??1;
+        const nRun=new Set(classSpans.map(d=>d.name)).size;
         d3.select("#headline").text(
             `${contexts.length} Spring context${contexts.length===1?"":"s"} across ${nClasses} test class${nClasses===1?"":"es"} in ${fmtTime(T1)}`);
         d3.select("#subline").text(
-            `${threads} worker thread${threads===1?"":"s"} · ${kept} kept alive at exit · ${closed} closed`);
+            `${threads} worker thread${threads===1?"":"s"} · ${kept} kept alive at exit · ${closed} closed`
+            +(nRun?` · ${nRun} test class${nRun===1?"":"es"} run`:""));
 
         buildLegend();
         buildTable();
         buildAll();
     }
 
-    // Prefer data inlined into this file (self-contained report); a real JSON object starts
-    // with "{", whereas the unreplaced placeholder token does not. Otherwise fall back to
-    // fetching the sibling spring-test-timeline.json.
+    // The data is inlined into this file (self-contained report); a real JSON object starts
+    // with "{", whereas the unreplaced placeholder token does not.
     const inlineEl = document.getElementById("timelineData");
     const inline = inlineEl ? inlineEl.textContent.trim() : "";
     if (inline.charAt(0) === "{") {
         ingest(JSON.parse(inline));
     } else {
-        d3.json("spring-test-timeline.json")
-            .then(ingest)
-            .catch(err=>{
-                d3.select("#headline").text("Could not load spring-test-timeline.json");
-                d3.select("#subline").html(
-                    `Serve this report over HTTP (e.g. <code>python3 -m http.server</code>) — `+
-                    `browsers block fetch() on file:// URLs. `+
-                    `<span style="color:#b54a3a">${err}</span>`);
-                console.error(err);
-            });
+        d3.select("#headline").text("No timeline data in this report");
     }
 </script>
 </body>
