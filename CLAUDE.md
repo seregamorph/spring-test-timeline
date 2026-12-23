@@ -66,6 +66,9 @@ Three cooperating pieces, all static/thread-local state shared within one test J
    - registers a `SpringLifecycleTrackingBean` infrastructure bean before the application beans. Its
      `afterPropertiesSet` and `destroy` mark CREATING and DESTROYING, and because it is destroyed last, DESTROYING marks
      the moment the context is fully torn down.
+     Its definition has an instance supplier, which Spring's AOT code generation rejects, so
+     `SpringLifecycleTrackingBeanExcludeFilter` (`META-INF/spring/aot.factories`, only read by Spring 6+) excludes it
+     from AOT processing. Spring applies the context customizers at AOT runtime too, so the bean is registered there.
    - adds a `SpringContextUsageBeanPostProcessor` (via a `BeanFactoryPostProcessor`), which records every test class
      that uses the context, including those that reuse it from the cache. Spring's
      `DependencyInjectionTestExecutionListener` initializes each test instance as a bean named
