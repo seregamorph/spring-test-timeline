@@ -109,7 +109,8 @@ contexts: [ {
   testClassNames: [ ... ],  // fully qualified; the first created the context, the others reused it from the cache
   events: [ { type, threadId, testClassName, start, end, duration } ]
 } ]
-testClasses: [ { testClassName, threadId, start, end, duration, unfinished } ]  // every test class, in start order
+testClasses: [ { testClassName, threadId, start, end, duration, unfinished,
+                 failed, failedMethods: [ ... ] } ]  // every test class, in start order
 metrics:  [ { t, active, heapUsed, heapCommitted, gc, processCpu, systemCpu,
               totalThreads, daemonThreads, containersCount } ]
 ```
@@ -126,6 +127,9 @@ metrics:  [ { t, active, heapUsed, heapCommitted, gc, processCpu, systemCpu,
   `@AfterAll`/`@AfterClass`). They include classes without Spring. `@Nested` classes have their own spans inside the
   outer class's span. `unfinished` = still running when the report was written (then `end` is the report time).
   Absent in reports of versions before 0.4.
+- `failed` (since 0.5) = a test of the class or its class-level setup/teardown failed; `failedMethods` has the distinct
+  method names (including TestNG configuration methods), and is empty when JUnit reported only a class-level failure such
+  as `@BeforeAll`. A failure in a `@Nested` class is only set on the nested class, not on the outer one.
 - `threadId` is a 0-based index of the worker thread, not a JVM thread id. `testClassName` is the class running on that
   thread when the event happened, which may differ from the class that created the context.
 - Metrics are sampled every 250 ms. `active` = live contexts, heap values in MB, CPU in percent (0-100), `gc` = a GC

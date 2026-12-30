@@ -26,6 +26,8 @@
                nested classes a lighter step of the same hue (dark ink) */
             --cls-a: #4f6880; --cls-b: #6b8299;
             --cls-nested-a: #a9b9ca; --cls-nested-b: #c3cfdb; --cls-nested-ink: #2b3a49;
+            /* test classes with failures, on any nesting level (white ink) */
+            --cls-failed-a: #c62828; --cls-failed-b: #d64545;
             /* test engine activity around a context (its test class runs, the context doesn't
                exist yet / anymore): hatched in the test class slate, so it reads as "class time",
                not as a lifecycle phase */
@@ -91,6 +93,7 @@
         .tip { position: fixed; pointer-events: none; z-index: 50; opacity: 0; background: #1f2933; color: #fff;
             padding: 7px 9px; border-radius: 6px; font-size: 12px; max-width: 360px;
             box-shadow: 0 4px 14px rgba(0,0,0,.25); transition: opacity .08s; overflow-wrap: anywhere; }
+        .tip .failed { color: #ff9b9b; }
         .tip b { color: #ffd479; } .tip .row { color: #cbd2d9; }
         /* "used by" list: a context shared by many classes is laid out in columns so the tip
            stays within the viewport; long names wrap at camelCase boundaries (<wbr>) */
@@ -139,7 +142,7 @@
         <div id="gantt"></div>
     </div>
     <div class="panel" id="panel-classes">
-        <div class="panel-title">Test classes<span class="note">class start → finish, including @BeforeAll/@BeforeClass, class-level extensions and @AfterAll/@AfterClass · nested classes in the rows below</span></div>
+        <div class="panel-title">Test classes<span class="note">class start → finish, including @BeforeAll/@BeforeClass, class-level extensions and @AfterAll/@AfterClass · nested classes in the rows below</span><span class="key" id="failedKey" style="display:none"><i style="background:var(--cls-failed-a)"></i>✗ failed</span></div>
         <div id="classes"></div>
     </div>
     <div class="panel"><div class="panel-title">Navigator — drag to scroll, resize handles to zoom</div><div id="nav"></div></div>
@@ -566,7 +569,7 @@
         const bars=g.append("g").attr("clip-path","url(#clipC)");
         const laneOf=new Map(classLanes.map(l=>[l.thread,l]));
         const rowY=d=>laneOf.get(d.thread).y+d.depth*ROW_H;
-        const fill=d=>css(d.depth?(d.alt?"--cls-nested-b":"--cls-nested-a"):(d.alt?"--cls-b":"--cls-a"));
+        const fill=d=>css(d.failed?(d.alt?"--cls-failed-b":"--cls-failed-a"):d.depth?(d.alt?"--cls-nested-b":"--cls-nested-a"):(d.alt?"--cls-b":"--cls-a"));
 
         const crosshair=g.append("line").attr("class","crosshair").attr("y1",0).attr("y2",innerH);
         g.append("rect").attr("class","zoom-overlay").attr("width",innerW).attr("height",innerH);
@@ -583,18 +586,20 @@
             ent.append("text");
             const merged=ent.merge(sel);
             const px0=d=>Math.max(0,xz(d.start));
-            const pxw=d=>{const w=Math.min(innerW,xz(d.end))-px0(d);return Math.max(1,w>4?w-1:w);};
+            // a failed class stays noticeable however short it was: at least 3px, above its neighbours
+            const pxw=d=>{const w=Math.min(innerW,xz(d.end))-px0(d);return Math.max(d.failed?3:1,w>4?w-1:w);};
+            merged.filter(d=>d.failed).raise();
             merged.select("rect")
                 .attr("class",d=>d.unfinished?"unfinished":null)
                 .attr("x",px0).attr("y",d=>rowY(d)+1)
                 .attr("width",pxw).attr("height",ROW_H-2)
                 .attr("fill",fill);
             merged.select("text")
-                .attr("class",d=>d.depth?"nested":null)
+                .attr("class",d=>d.depth&&!d.failed?"nested":null)
                 .attr("x",d=>px0(d)+4).attr("y",d=>rowY(d)+ROW_H/2+3.5)
                 .each(function(d){const w=pxw(d)-8;
                     if(w<30){this.textContent="";return;}
-                    fitLabel(this,d.label,w-(w>160?60:0),w>160?` · ${fmtDur(d.dur)}`:"");
+                    fitLabel(this,(d.failed?"✗ ":"")+d.label,w-(w>160?60:0),w>160?` · ${fmtDur(d.dur)}`:"");
                     if(this.getComputedTextLength()>w) this.textContent="";});
         }
 
@@ -606,6 +611,15 @@
             return used.map(c=>c.testClass===d.name
                 ? `<br><span class="row">context #${esc(c.id)}: created <b>+${fmtDur(Math.max(0,c.start-d.start))}</b> after class start, ready <b>+${fmtDur(Math.max(0,c.readyAt-d.start))}</b></span>`
                 : `<br><span class="row">context #${esc(c.id)}: reused from cache</span>`).join("");
+        }
+
+        const MAX_TIP_FAILED=20;
+        function failedHtml(d){
+            if(!d.failed) return "";
+            const m=d.failedMethods;
+            return `<br><span class="failed">✗ failed${m.length?":":""}</span>`
+                +m.slice(0,MAX_TIP_FAILED).map(n=>`<br><span class="failed">· ${esc(n)}</span>`).join("")
+                +(m.length>MAX_TIP_FAILED?`<br><span class="failed">… and ${m.length-MAX_TIP_FAILED} more</span>`:"");
         }
 
         svg.select(".zoom-overlay")
@@ -620,6 +634,7 @@
                     `<br><span class="row">${esc(hit.name)}</span>`+
                     `<br><span class="row">start: <b>${fmtTime(hit.start)}</b></span>`+
                     `<br><span class="row">duration: <b>${fmtDur(hit.dur)}</b>${hit.unfinished?" (unfinished at the end of the run)":""}</span>`+
+                    failedHtml(hit)+
                     contextsHtml(hit)+
                     `<br><span class="row">worker-${hit.thread+1}</span>`,ev);
             })
@@ -912,7 +927,9 @@
         classSpans=(data.testClasses||[]).map((t,i)=>({uid:"c"+i, name:t.testClassName||"",
             label:simpleName(t.testClassName).split("$").pop(),
             thread:t.threadId|0, start:+t.start, end:+t.end,
-            dur:t.duration!=null?+t.duration:(+t.end-+t.start), unfinished:!!t.unfinished}));
+            dur:t.duration!=null?+t.duration:(+t.end-+t.start), unfinished:!!t.unfinished,
+            // absent in reports of older versions
+            failed:!!t.failed, failedMethods:t.failedMethods||[]}));
         // nesting depth per worker: a span starting before the enclosing one ends is nested in it
         const byThread=d3.group(classSpans,d=>d.thread);
         classLanes=[...byThread.keys()].sort((a,b)=>a-b).map(thread=>{
@@ -939,12 +956,15 @@
         const closed=contexts.filter(c=>c.events.some(e=>e.type==="destroying")).length;
         const nClasses=new Set(contexts.flatMap(c=>c.testClasses).filter(Boolean)).size;
         const threads=META.threads??1;
+        const nFailed=new Set(classSpans.filter(d=>d.failed).map(d=>d.name)).size;
+        d3.select("#failedKey").style("display",nFailed?null:"none");
         const nRun=new Set(classSpans.map(d=>d.name)).size;
         d3.select("#headline").text(
             `${contexts.length} Spring context${contexts.length===1?"":"s"} across ${nClasses} test class${nClasses===1?"":"es"} in ${fmtTime(T1)}`);
         d3.select("#subline").text(
             `${threads} worker thread${threads===1?"":"s"} · ${kept} kept alive at exit · ${closed} closed`
-            +(nRun?` · ${nRun} test class${nRun===1?"":"es"} run`:""));
+            +(nRun?` · ${nRun} test class${nRun===1?"":"es"} run`:"")
+            +(nFailed?` · ${nFailed} failed`:""));
 
         buildLegend();
         buildTable();

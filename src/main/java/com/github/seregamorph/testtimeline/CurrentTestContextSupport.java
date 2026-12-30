@@ -46,6 +46,16 @@ public abstract class CurrentTestContextSupport {
     }
 
     /**
+     * Internal API: a test or the class-level setup/teardown of the test class has failed. May be called
+     * after {@link #testClassExecutionFinished(Class)} (TestNG {@code @AfterClass}).
+     *
+     * @param methodName failed method, null if the failure is not related to a specific method
+     */
+    protected static void testClassExecutionFailed(Class<?> testClass, @Nullable String methodName) {
+        EventTrackerSupport.testClassFailed(testClass, methodName);
+    }
+
+    /**
      * Internal API: mark the test class as started on the current thread.
      */
     protected static void pushCurrentTestClass(Class<?> testClass) {

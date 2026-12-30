@@ -119,6 +119,13 @@ public abstract class EventTrackerSupport {
         }
     }
 
+    static void testClassFailed(Class<?> testClass, @Nullable String methodName) {
+        TimelineHelper helper = timelineHelper;
+        if (helper != null) {
+            helper.testClassFailed(testClass, methodName);
+        }
+    }
+
     static void testClassFinished(Class<?> testClass) {
         TimelineHelper helper = timelineHelper;
         if (helper != null) {

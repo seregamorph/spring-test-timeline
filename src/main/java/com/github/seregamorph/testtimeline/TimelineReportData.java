@@ -154,15 +154,26 @@ public final class TimelineReportData {
          * true if the class was still running when the report was generated
          */
         private final boolean unfinished;
+        /**
+         * true if any test of the class or its class-level setup/teardown failed. Failures of the nested classes
+         * are only reported for the nested class.
+         */
+        private final boolean failed;
+        /**
+         * Distinct names of the failed methods, empty if only the class-level execution failed
+         */
+        private final List<String> failedMethods;
 
         public TestClassData(String testClassName, int threadId, BigDecimal start, BigDecimal end,
-                             boolean unfinished) {
+                             boolean unfinished, boolean failed, List<String> failedMethods) {
             this.testClassName = testClassName;
             this.threadId = threadId;
             this.start = start;
             this.end = end;
             this.duration = end.subtract(start);
             this.unfinished = unfinished;
+            this.failed = failed;
+            this.failedMethods = failedMethods;
         }
 
         public String getTestClassName() {
@@ -187,6 +198,14 @@ public final class TimelineReportData {
 
         public boolean isUnfinished() {
             return unfinished;
+        }
+
+        public boolean isFailed() {
+            return failed;
+        }
+
+        public List<String> getFailedMethods() {
+            return failedMethods;
         }
     }
 

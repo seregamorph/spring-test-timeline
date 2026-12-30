@@ -2,6 +2,7 @@ package com.github.seregamorph.testtimeline.testng;
 
 import com.github.seregamorph.testtimeline.CurrentTestContextSupport;
 import org.testng.IClassListener;
+import org.testng.IConfigurationListener;
 import org.testng.ITestClass;
 import org.testng.ITestContext;
 import org.testng.ITestListener;
@@ -18,7 +19,8 @@ import org.testng.internal.RuntimeBehavior;
  *
  * @author Sergey Chernov
  */
-public class CurrentTestListener extends CurrentTestContextSupport implements IClassListener, ITestListener {
+public class CurrentTestListener extends CurrentTestContextSupport implements IClassListener, ITestListener,
+    IConfigurationListener {
 
     /**
      * Marker of {@link ITestResult} meaning that the current test class was pushed by the method-level callback,
@@ -65,6 +67,7 @@ public class CurrentTestListener extends CurrentTestContextSupport implements IC
 
     @Override
     public void onTestFailure(ITestResult result) {
+        onFailure(result);
         onTestFinish(result);
     }
 
@@ -84,6 +87,30 @@ public class CurrentTestListener extends CurrentTestContextSupport implements IC
 
     @Override
     public void onFinish(ITestContext context) {
+    }
+
+    @Override
+    public void onConfigurationSuccess(ITestResult result) {
+    }
+
+    /**
+     * Failed {@code @BeforeClass}, {@code @BeforeMethod} etc. In particular, it is the way a Spring context startup
+     * failure is reported: the tests themselves are skipped.
+     */
+    @Override
+    public void onConfigurationFailure(ITestResult result) {
+        onFailure(result);
+    }
+
+    @Override
+    public void onConfigurationSkip(ITestResult result) {
+    }
+
+    private static void onFailure(ITestResult result) {
+        if (RuntimeBehavior.isDryRun()) {
+            return;
+        }
+        testClassExecutionFailed(result.getTestClass().getRealClass(), result.getMethod().getMethodName());
     }
 
     private static void onTestFinish(ITestResult result) {

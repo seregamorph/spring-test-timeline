@@ -54,6 +54,12 @@ public class CurrentTestExecutionListener extends CurrentTestContextSupport impl
     @Override
     public void executionFinished(TestIdentifier testIdentifier, TestExecutionResult testExecutionResult) {
         popIfPushed(testIdentifier);
+        if (testExecutionResult.getStatus() == TestExecutionResult.Status.FAILED) {
+            Class<?> testClass = getTestClass(testIdentifier);
+            if (testClass != null) {
+                testClassExecutionFailed(testClass, getMethodName(testIdentifier));
+            }
+        }
         Class<?> classLevelClass = getClassLevelTestClass(testIdentifier);
         if (classLevelClass != null) {
             testClassExecutionFinished(classLevelClass);
@@ -85,6 +91,12 @@ public class CurrentTestExecutionListener extends CurrentTestContextSupport impl
             return ((ClassSource) testSource).getJavaClass();
         }
         return null;
+    }
+
+    @Nullable
+    private static String getMethodName(TestIdentifier testIdentifier) {
+        TestSource testSource = testIdentifier.getSource().orElse(null);
+        return testSource instanceof MethodSource ? ((MethodSource) testSource).getMethodName() : null;
     }
 
     @Nullable

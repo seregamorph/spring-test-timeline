@@ -3,6 +3,7 @@ package com.github.seregamorph.testtimeline;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -58,6 +59,11 @@ class TimelineHelper {
          * both the JUnit Platform and the TestNG listeners report the same class, so they share one span.
          */
         private int openCount = 1;
+        private boolean failed;
+        /**
+         * Distinct names of the failed methods, a doubly reported failure (see {@link #openCount}) is stored once
+         */
+        private final Set<String> failedMethods = new LinkedHashSet<>();
 
         TestClassSpan(String testClassName, int threadId, long startNanos) {
             this.testClassName = testClassName;
@@ -131,6 +137,38 @@ class TimelineHelper {
             openTestClassSpans.put(testClassName, span);
             testClassSpans.add(span);
         }
+    }
+
+    /**
+     * Called when a test method or the class-level setup/teardown has failed. The span may be already closed:
+     * TestNG reports {@code @AfterClass} failures after the class-level finish callback.
+     */
+    void testClassFailed(Class<?> testClass, @Nullable String methodName) {
+        synchronized (testClassSpans) {
+            TestClassSpan span = findLatestTestClassSpan(testClass.getName());
+            if (span == null) {
+                return;
+            }
+            span.failed = true;
+            if (methodName != null) {
+                span.failedMethods.add(methodName);
+            }
+        }
+    }
+
+    @Nullable
+    private TestClassSpan findLatestTestClassSpan(String testClassName) {
+        TestClassSpan openSpan = openTestClassSpans.get(testClassName);
+        if (openSpan != null) {
+            return openSpan;
+        }
+        for (int i = testClassSpans.size() - 1; i >= 0; i--) {
+            TestClassSpan span = testClassSpans.get(i);
+            if (span.testClassName.equals(testClassName)) {
+                return span;
+            }
+        }
+        return null;
     }
 
     /**
@@ -257,7 +295,8 @@ class TimelineHelper {
             for (TestClassSpan span : testClassSpans) {
                 boolean unfinished = span.openCount > 0;
                 testClasses.add(new TimelineReportData.TestClassData(span.testClassName, span.threadId,
-                    fromStartSec(span.startNanos), fromStartSec(unfinished ? now : span.endNanos), unfinished));
+                    fromStartSec(span.startNanos), fromStartSec(unfinished ? now : span.endNanos), unfinished,
+                    span.failed, new ArrayList<>(span.failedMethods)));
             }
             return testClasses;
         }
